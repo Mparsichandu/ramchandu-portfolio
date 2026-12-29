@@ -1,0 +1,820 @@
+export type ProjectCategory = 'Mobile' | 'Web' | 'Design System' | 'Research' | 'Wireframe';
+
+export interface ProjectGalleryItem {
+  src: string;
+  caption: string;
+  bg?: string;
+}
+
+export interface ComparisonRow {
+  dimension: string;
+  existing: string;
+  mine: string;
+}
+
+export interface ProcessStep {
+  step: string;
+  title: string;
+  detail: string;
+}
+
+export interface ImpactStat {
+  value: string;
+  label: string;
+}
+
+export interface ProjectCaseStudy {
+  impactStats: ImpactStat[];
+  whatWeDid: ProcessStep[];
+  whatWeAchieved: string[];
+  comparison: ComparisonRow[];
+  takeaway: string;
+}
+
+export interface Project {
+  slug: string;
+  index: string;
+  title: string;
+  shortTitle: string;
+  subtitle: string;
+  date?: string;
+  yearLabel: string;
+  categories: ProjectCategory[];
+  tags: string[];
+  image: string;
+  coverFit?: 'cover' | 'contain' | 'contain-flush';
+  coverBg?: string;
+  gallery?: ProjectGalleryItem[];
+  figmaUrl?: string;
+  isLiveFigma: boolean;
+  role: string;
+  scope: string;
+  summary: string;
+  problem: string;
+  solution: string;
+  highlights: string[];
+  tools: string[];
+  caseStudy: ProjectCaseStudy;
+}
+
+export interface Capability {
+  id: string;
+  index: string;
+  title: string;
+  shortTitle: string;
+  description: string;
+  image: string;
+  glyph: 'spark' | 'tri' | 'clover' | 'sqcirc' | 'orbit' | 'cross';
+  skills: { name: string; detail: string }[];
+}
+
+export const PROFILE = {
+  fullName: 'Mudedla Parsi Ram Chandu',
+  shortName: 'Ram Chandu',
+  brandPrefix: 'ramchandu',
+  brandExt: 'design',
+  role: 'UI/UX Designer',
+  tagline: 'Computer Science Graduate (2026) · UI/UX Designer',
+  email: 'parsiramchandu@gmail.com',
+  emailUser: 'parsiramchandu',
+  emailDomain: 'gmail',
+  emailTld: '.com',
+  phone: '+91-9361921485',
+  phoneHref: 'tel:+919361921485',
+  location: 'Trichy, India · IST (GMT+5:30)',
+  locationShort: 'Trichy · IST GMT+5:30',
+  linkedin: 'https://www.linkedin.com/in/mudedla-parsi-ram-chandu-1753782b1',
+  framerPortfolio: 'https://ramchanduportfolio.framer.website',
+  education: {
+    degree: 'B.Tech, Computer Science & Engineering',
+    school: 'Dhanalakshmi Srinivasan University, Trichy',
+    period: '2022 – 2026',
+    cgpa: '7.89',
+  },
+  languages: ['English', 'Telugu', 'Tamil'],
+  summary:
+    'Computer Science graduate (2026) and UI/UX Designer who transforms complex workflows into clear, accessible web and mobile experiences. Skilled in user research, wireframing, interactive prototyping, and scalable design systems in Figma. A strong technical foundation lets me bridge design and engineering, delivering developer-ready handoffs through Dev Mode that stay true to the design intent.',
+  availability: [
+    'UI/UX Internships',
+    'Full-time Designer',
+    'Freelance Projects',
+    'Design Systems',
+  ],
+};
+
+export const PROJECTS: Project[] = [
+  {
+    slug: 'soundsync',
+    index: '01',
+    title: 'SoundSync – Opportunities Redesign',
+    shortTitle: 'SoundSync',
+    subtitle: 'Mobile-First UI & IA Redesign',
+    date: 'Aug 2026',
+    yearLabel: '2026',
+    categories: ['Mobile', 'Research'],
+    tags: ['Mobile UI', 'IA', 'Figma', 'Redesign'],
+    image: '/images/projects/soundsync-cover.png',
+    coverFit: 'contain',
+    coverBg: '#ececec',
+    gallery: [
+      {
+        src: '/images/projects/soundsync-cover.png',
+        caption: 'Mobile Opportunities flow — Looking For: Bass Guitarist, 80% Match & Email Verification',
+        bg: '#ececec',
+      },
+      {
+        src: '/images/projects/soundsync-desktop.png',
+        caption: 'Desktop Community Discussions — channel filters, trending topics & embedded audio player',
+        bg: '#ececec',
+      },
+    ],
+    figmaUrl: 'https://www.figma.com/design/Oa2Aut54rwQWB48LtuogmH/soundsync',
+    isLiveFigma: true,
+    role: 'UI/UX Designer',
+    scope: 'Opportunities Section Redesign',
+    summary:
+      'A mobile-first UI redesign for the Opportunities section in Figma covering a scannable list view and a single opportunity detail view.',
+    problem:
+      'Dense opportunity listings made it difficult for mobile users to scan key details quickly, compare relevance, or locate primary actions without visual fatigue.',
+    solution:
+      'Restructured the Opportunities flow around strong typographic hierarchy, concise scannable cards, and a clean single-detail view tailored for thumb-friendly mobile readability.',
+    highlights: [
+      'Designed a scannable list view prioritizing role title, category metadata, and quick visual anchors.',
+      'Crafted a single opportunity detail view with structured content sections and clear CTA focus.',
+      'Applied mobile-first spacing, contrast, and information architecture rules for effortless reading on small screens.',
+    ],
+    tools: ['Figma', 'Auto Layout', 'Mobile-First UI', 'Information Architecture', 'Visual Hierarchy'],
+    caseStudy: {
+      impactStats: [
+        { value: '2', label: 'Core mobile views redesigned (List + Detail)' },
+        { value: '80%', label: 'Compatibility match indicator surfaced clearly' },
+        { value: '5', label: 'Unified bottom nav destinations mapped' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Content & Hierarchy Audit',
+          detail:
+            'Reviewed the existing Opportunities feed and desktop Community Discussions layouts to isolate why musicians struggled to scan gig details quickly on mobile.',
+        },
+        {
+          step: '02',
+          title: 'Information Architecture Mapping',
+          detail:
+            'Grouped scattered metadata into clear decision clusters: role title, Looking For / Available For status, location, compensation, skill level, and match percentage.',
+        },
+        {
+          step: '03',
+          title: 'Navigation Shell Alignment',
+          detail:
+            'Mapped consistent mobile navigation landmarks (Community, Explore/Opportunities, Post, Inbox/Messages, Profile) so users stay oriented moving between feed and gigs.',
+        },
+        {
+          step: '04',
+          title: 'Mobile-First List & Detail UI',
+          detail:
+            'Designed scannable Opportunity cards and a structured single detail view (e.g., Looking For: Bass Guitarist) with clear typography, match cards, and a high-contrast primary CTA.',
+        },
+      ],
+      whatWeAchieved: [
+        'Turned dense gig paragraphs into scannable summary cards surfacing location, pay (₹15,000 per show), level, and deadline at a glance.',
+        'Elevated the "80% Match!" compatibility indicator and role badges so artists assess relevance before reading the full brief.',
+        'Delivered a thumb-friendly single Opportunity detail layout paired with crisp primary ("I’m Interested") and secondary ("Save Opportunity") actions.',
+        'Created consistent visual patterns linking mobile Opportunities with the broader SoundSync Community and Email Verification flows.',
+      ],
+      comparison: [
+        {
+          dimension: 'List Scannability',
+          existing: 'Dense, text-heavy listings where key metadata blended together without strong visual anchors.',
+          mine: 'Compact, high-contrast opportunity cards grouping role type, match badge, location, and pay in a repeatable hierarchy.',
+        },
+        {
+          dimension: 'Detail View Layout',
+          existing: 'Long continuous text blocks requiring extra reading effort to confirm eligibility or compensation.',
+          mine: 'Structured info tiles (Location, Project Type, Level, Need By, Compensation, Duration) plus concise "About" and "Genres" chips.',
+        },
+        {
+          dimension: 'Match Visibility',
+          existing: 'No immediate visual cue showing how strongly a gig matched a creator’s profile.',
+          mine: 'Prominent "80% Match!" progress card highlighting matched skills, genre, and location right near the top.',
+        },
+        {
+          dimension: 'Mobile Action Focus',
+          existing: 'Actions competed with surrounding links and desktop-style spacing.',
+          mine: 'Dedicated sticky-style primary CTA ("I’m Interested") paired with Save action sized cleanly for mobile thumb reach.',
+        },
+      ],
+      takeaway:
+        'Great mobile redesigns succeed by helping users decide faster—grouping the exact details musicians care about into predictable visual anchors.',
+    },
+  },
+  {
+    slug: 'storelens',
+    index: '02',
+    title: 'StoreLens – Onboarding & Design System',
+    shortTitle: 'StoreLens',
+    subtitle: 'SaaS Onboarding & Token System',
+    date: 'Jul 2026',
+    yearLabel: '2026',
+    categories: ['Web', 'Design System'],
+    tags: ['Onboarding', 'Design System', 'Shopify', 'Dev Mode'],
+    image: '/images/projects/storelens-cover.png',
+    coverFit: 'contain',
+    coverBg: '#f3f4f6',
+    gallery: [
+      {
+        src: '/images/projects/storelens-flow.png',
+        caption: 'Cover, Problem Statement (41% drop-off) & Current vs Improved Flow (<3 min)',
+        bg: '#e5e7eb',
+      },
+      {
+        src: '/images/projects/storelens-ds.png',
+        caption: 'Design System — Brand/Neutral/Semantic color styles, Type Scale & UI components',
+        bg: '#f5f5f5',
+      },
+      {
+        src: '/images/projects/storelens-hero-screen.png',
+        caption: 'Full Dashboard (Home) screen ($48,210 revenue, metrics & goal-tied insight card)',
+        bg: '#f9fafb',
+      },
+      {
+        src: '/images/projects/storelens-cover.png',
+        caption: 'Onboarding & lifecycle screens (First Insight, Guided Tour, Dashboard, Settings, Disconnect)',
+        bg: '#f3f4f6',
+      },
+    ],
+    figmaUrl:
+      'https://www.figma.com/design/7WevVObp11uMq3zV4whCmT/StoreLens---Onboarding-Design-System---Flow?node-id=1-5&t=e1Z9e0wtp7LtOzCY-1',
+    isLiveFigma: true,
+    role: 'UI/UX & Systems Designer',
+    scope: '6-Screen Flow + 8+ Component Library',
+    summary:
+      'First-session onboarding redesign for a Shopify analytics app paired with a scalable Figma design system and Dev Mode specifications.',
+    problem:
+      'New merchants encountered account friction upfront and waited on a blank sync screen before seeing any product value, risking early drop-off during onboarding.',
+    solution:
+      'Deferred account creation until after first value across 6 guided screens—Welcome, OAuth Connect, Visible Sync Checklist, Goal Selection, and Guided First Insight—backed by tokenized Figma components.',
+    highlights: [
+      'Mapped 6 cohesive onboarding screens replacing a blank wait state with a live, visible sync checklist.',
+      'Personalized the first-session insight path using interactive goal selection.',
+      'Built color, typography, spacing, elevation, and radius design tokens alongside 8+ reusable Figma components with states, variants, and Dev Mode specs.',
+    ],
+    tools: ['Figma', 'Design Tokens', 'Component Variants', 'Dev Mode', 'SaaS UX'],
+    caseStudy: {
+      impactStats: [
+        { value: '41%', label: 'Drop-off problem targeted before first insight' },
+        { value: '<3 min', label: 'Goal from install to first meaningful insight' },
+        { value: '8+', label: 'Reusable Figma components with Dev Mode specs' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Problem & Drop-Off Diagnosis',
+          detail:
+            'Documented the existing merchant onboarding flow and identified four friction points driving a 41% drop-off: blank dashboard, jargon-heavy OAuth prompt, missing goal setting, and zero early "aha moment."',
+        },
+        {
+          step: '02',
+          title: 'Flow Re-Architecture',
+          detail:
+            'Deferred account creation until after first value and re-sequenced onboarding into 6 guided steps: Welcome, Transparent Permissions, Live Sync Checklist, Goal Selection, First Insight, and Guided Tour.',
+        },
+        {
+          step: '03',
+          title: 'Iteration: Rejected vs Final Permissions',
+          detail:
+            'Compared an intimidating generic OAuth screen against a calm, read-only permission breakdown explaining exactly which store data is accessed and why.',
+        },
+        {
+          step: '04',
+          title: 'Design System & Dev Mode Handoff',
+          detail:
+            'Built Brand/Neutral/Semantic color styles, a full Type Scale (Display/32 Bold to Caption/12 Regular), spacing/elevation/radius tokens, and 8+ reusable components (Buttons, Inputs, Metric Cards, Progress Dots).',
+        },
+      ],
+      whatWeAchieved: [
+        'Replaced a dead-end blank sync screen with a live, visible sync checklist that reassures merchants during data loading.',
+        'Personalized the first dashboard insight ($48,210 revenue card & goal-tied recommendation) in just 2 taps via Goal Selection.',
+        'Expanded the core onboarding into 15+ complete lifecycle screens including Settings, Disconnect confirmation, Empty, and Error states.',
+        'Delivered a tokenized Figma design system with variants, states, and Dev Mode specs ready for consistent engineering handoff.',
+      ],
+      comparison: [
+        {
+          dimension: 'First-Session Flow',
+          existing: 'Install → Generic OAuth → Blank Dashboard → Confused Merchant (41% drop-off before insight).',
+          mine: 'Install → Transparent Permissions → Live Sync → 2-Tap Goal Setup → Personalized Insight (<3 min target).',
+        },
+        {
+          dimension: 'OAuth Permission Trust',
+          existing: 'Risky, jargon-heavy permission request with unclear data scope causing abandoned installs.',
+          mine: 'Iterated read-only checklist ("Rejected vs Final") stating clearly what is read and reassuring merchants.',
+        },
+        {
+          dimension: 'Sync Wait Experience',
+          existing: 'Blank screen with zero feedback while Shopify data loaded.',
+          mine: 'Visible live progress bar and step-by-step sync checklist showing real status.',
+        },
+        {
+          dimension: 'UI Consistency & Handoff',
+          existing: 'One-off screens without shared component rules or developer specs.',
+          mine: 'Tokenized color, type, spacing, elevation & radius styles plus 8+ reusable Figma components with Dev Mode specs.',
+        },
+      ],
+      takeaway:
+        'Deferring friction until after users experience real value—and replacing silence with transparent progress—turns anxious setup into confident activation.',
+    },
+  },
+  {
+    slug: 'juice-ordering-app',
+    index: '03',
+    title: 'Juice Ordering App',
+    shortTitle: 'Juice Ordering',
+    subtitle: 'End-to-End Mobile App & Checkout UX',
+    date: 'Jan 2025 – Mar 2025',
+    yearLabel: '2025',
+    categories: ['Mobile', 'Research', 'Design System'],
+    tags: ['Mobile App', 'UX Research', 'Design System', 'Figma'],
+    image: '/images/projects/juice-mobile-showcase.png',
+    coverFit: 'contain-flush',
+    coverBg: '#10110f',
+    gallery: [
+      {
+        src: '/images/projects/juice-mobile-showcase.png',
+        caption: 'JUICY — 4-screen Figma mobile showcase with photorealistic bottles (Splash, Home Browse, Berry Detail & Customize)',
+        bg: '#10110f',
+      },
+      {
+        src: '/images/projects/juice-studio-photos.jpg',
+        caption: 'High-resolution studio bottle mockups — Berry Smoothie, Guava Fresh, Mango Glow & Iced Coffee',
+        bg: '#10110f',
+      },
+      {
+        src: '/images/projects/juicy-duo-photo.jpg',
+        caption: 'Dark studio Splash hero photography — chilled cold-pressed Berry & Guava glass bottles',
+        bg: '#121310',
+      },
+      {
+        src: '/images/projects/juice-ux-flow.png',
+        caption: 'UX Research, Target Persona (Arjun, 22) & 7-Tap Legacy vs 3-Step Flow Comparison',
+        bg: '#10110f',
+      },
+      {
+        src: '/images/projects/juice-design-system.png',
+        caption: 'JUICY Design System — color variables, Plus Jakarta Sans type scale & 5 reusable Figma components',
+        bg: '#faf9f5',
+      },
+    ],
+    figmaUrl:
+      'https://www.figma.com/design/EMy6r9ym7lfSO77LFl54Wx/Juice-Order---End-to-End-Mobile-App',
+    isLiveFigma: true,
+    role: 'UI/UX Designer',
+    scope: 'End-to-End Mobile App (8 Screens + Design System)',
+    summary:
+      'End-to-end mobile juice ordering app designed in Figma across 8 iPhone 15 screens and a tokenized design system, streamlining checkout from 7 taps down to 3 (Browse → Customize → Confirm).',
+    problem:
+      'Task analysis and usability audits revealed repetitive checkout steps and unnecessary screen jumps that slowed repeat orders and increased cart abandonment friction.',
+    solution:
+      'Created user personas and journey maps to pinpoint bottlenecks, then designed a complete 8-screen mobile app and reusable Figma variable/component system around a crisp 3-step flow: Browse → Customize → Confirm.',
+    highlights: [
+      'Designed 8 complete iPhone 15 screens (390×844): Splash & Onboarding, Home Browse, Berry Detail, Customize, Cart, Checkout, Live Order Tracking, and Profile & Favorites.',
+      'Built the JUICY Figma design system with 21 semantic variables (15 colors + 6 spacing/radius numbers), Plus Jakarta Sans scale, and 5 reusable components.',
+      'Cut ordering taps from 7 down to 3 across Browse, Customize, and Confirm screens grounded by persona and flow comparison boards.',
+    ],
+    tools: ['Figma', 'Design Tokens', 'Component Variants', 'Task Analysis', 'Mobile App UI'],
+    caseStudy: {
+      impactStats: [
+        { value: '7 → 3', label: 'Checkout taps reduced (~57% fewer steps)' },
+        { value: '8', label: 'End-to-end iPhone 15 screens (390×844) designed' },
+        { value: '3 Steps', label: 'Streamlined Browse → Customize → Confirm flow' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Task Analysis & Usability Audit',
+          detail:
+            'Audited every tap required to discover a drink, pick flavor/options, and reach checkout—exposing unnecessary screen jumps and repetitive confirmations totaling 7 taps.',
+        },
+        {
+          step: '02',
+          title: 'Personas & Journey Mapping',
+          detail:
+            'Documented target persona Arjun (22, College Student & Runner) and mapped Before (7-tap legacy) vs After (3-step flow) boards inside Figma.',
+        },
+        {
+          step: '03',
+          title: 'JUICY Design System & Variables',
+          detail:
+            'Created the JUICY Tokens variable collection (15 color + 6 number variables), Plus Jakarta Sans type scale, and 5 reusable components (Primary/Accent/Secondary Buttons, Filter Chip, Quantity Stepper).',
+        },
+        {
+          step: '04',
+          title: '8-Screen End-to-End Mobile App',
+          detail:
+            'Designed 8 complete 390×844 iPhone 15 screens—Splash & Onboarding, Home & Browse, Berry Detail, Customize, Cart, Checkout, Live Order Tracking, and Profile & Favorites—with INR pricing and campus pickup/delivery.',
+        },
+      ],
+      whatWeAchieved: [
+        'Cut total ordering interaction steps from 7 taps down to 3—making repeat orders noticeably faster and simpler.',
+        'Delivered a complete 3-page editable Figma project covering Research & Flow, Design System & Components, and 8 End-to-End Mobile App Screens.',
+        'Created instant flavor recognition through vibrant color-coded bottle themes (Berry, Guava, Mango/Citrus, Coffee) paired with crisp dark/light visual hierarchy.',
+        'Built reusable Figma components and token variables so flavor detail cards, filter chips, quantity steppers, and CTAs stay consistent across all 8 screens.',
+      ],
+      comparison: [
+        {
+          dimension: 'Checkout Effort',
+          existing: 'Fragmented 7-tap ordering path with repetitive confirmation screens.',
+          mine: 'Streamlined 3-step sequence (Browse → Customize → Confirm), cutting taps from 7 to 3.',
+        },
+        {
+          dimension: 'Flow Coverage',
+          existing: 'Disconnected concept screens missing cart, checkout, tracking, or account states.',
+          mine: 'Full 8-screen end-to-end journey from Splash & Onboarding through Live Order Tracking and Profile & Favorites.',
+        },
+        {
+          dimension: 'Customization Controls',
+          existing: 'Scattered option inputs adding cognitive load mid-order.',
+          mine: 'Dedicated Customize screen with reusable filter chips, sweetness/ice controls, and quantity stepper.',
+        },
+        {
+          dimension: 'System Consistency',
+          existing: 'One-off styling with no shared variables or reusable components.',
+          mine: 'JUICY Tokens collection (21 variables) plus Plus Jakarta Sans scale and 5 reusable components in Figma.',
+        },
+      ],
+      takeaway:
+        'Combining usability audits with a real token-driven mobile design system turns a 7-tap ordering chore into a fast, cohesive 8-screen experience.',
+    },
+  },
+  {
+    slug: 'home-interior-wireframe',
+    index: '04',
+    title: 'Home Interior Design Website Wireframe',
+    shortTitle: 'Home Interior',
+    subtitle: 'Responsive Web Wireframing & IA',
+    yearLabel: 'Figma',
+    categories: ['Web', 'Wireframe'],
+    tags: ['Wireframing', 'Responsive Web', 'IA', 'Figma'],
+    image: '/images/projects/interior-cover.png',
+    coverFit: 'contain',
+    coverBg: '#e8e8e8',
+    gallery: [
+      {
+        src: '/images/projects/interior-cover.png',
+        caption: 'Complete 9-page wireframe architecture — Homepage, About, Services, Projects, Gallery, FAQ, Blog, Post & 404',
+        bg: '#e8e8e8',
+      },
+      {
+        src: '/images/projects/interior-detail.png',
+        caption: 'Close-up of Homepage, About Us & Our Services wireframe hierarchy (HOMCO)',
+        bg: '#e8e8e8',
+      },
+    ],
+    figmaUrl:
+      'https://www.figma.com/design/HmZHRFG40aZnxTShU8wUno/Home-Interior-Design-Website-Wireframe--Community-?node-id=0-1&t=e0E73OdZ7EGlPIA2-1',
+    isLiveFigma: true,
+    role: 'UX Designer',
+    scope: 'Low-to-Mid Fidelity Web Wireframes',
+    summary:
+      'Structured low-to-mid fidelity responsive web wireframes focusing on layout hierarchy, content flow, and information architecture.',
+    problem:
+      'Interior design showcases often drown visitors in visual clutter without clear content rhythm or scalable responsive structure before high-fidelity styling begins.',
+    solution:
+      'Developed clean blueprint-style low-to-mid fidelity wireframes organizing editorial imagery, service sections, and navigation into an intuitive responsive hierarchy.',
+    highlights: [
+      'Established clear section rhythm and editorial grid balance across desktop and smaller viewports.',
+      'Mapped intuitive content flow and information architecture prior to visual skinning.',
+      'Delivered crisp Figma wireframes ready for stakeholder review and rapid iteration.',
+    ],
+    tools: ['Figma', 'Wireframing', 'Information Architecture', 'Responsive Grid', 'Content Flow'],
+    caseStudy: {
+      impactStats: [
+        { value: '9', label: 'Complete website pages mapped in wireframe' },
+        { value: 'Lo–Mid', label: 'Fidelity built to validate layout before polish' },
+        { value: 'IA First', label: 'Content rhythm structured prior to visual styling' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Sitemap & Page Inventory',
+          detail:
+            'Mapped every core destination an interior design studio website requires: Homepage, About Us, Our Services, Projects, Portfolio Gallery, FAQ, Blog, Single Post, and 404 Page.',
+        },
+        {
+          step: '02',
+          title: 'Layout Hierarchy & Grid Rhythm',
+          detail:
+            'Structured consistent grayscale desktop wireframe blocks using repeating section cadence (Hero → Value Props → Procedure → Proof/Gallery → CTA Footer) for rapid stakeholder review.',
+        },
+        {
+          step: '03',
+          title: 'Content Flow Design',
+          detail:
+            'Balanced editorial image placeholders against concise copy zones so visitors naturally progress from inspiration ("Build Your Dream Home Interior") to consultation booking.',
+        },
+        {
+          step: '04',
+          title: 'Edge & Supporting Pages',
+          detail:
+            'Completed supporting templates including FAQ accordions, Blog grid, Single Post article reading layout, and a helpful Error 404 recovery page.',
+        },
+      ],
+      whatWeAchieved: [
+        'Delivered a cohesive 9-page grayscale wireframe blueprint keeping attention purely on layout, hierarchy, and navigation before committing to photography or brand colors.',
+        'Established repeatable navigation headers, CTA bands, and multi-column footer anchors across every template.',
+        'Clarified storytelling flow across Homepage, About Us, and Our Services—balancing trust signals, work procedure, and consultation CTAs.',
+        'Note: Built using the HOMCO Community wireframe kit in Figma to practice structured multi-page information architecture and layout planning.',
+      ],
+      comparison: [
+        {
+          dimension: 'Design Sequence',
+          existing: 'Jumping straight into high-fidelity visuals and photos before validating page structure.',
+          mine: 'Low-to-mid fidelity grayscale wireframes proving hierarchy, section balance, and content flow first.',
+        },
+        {
+          dimension: 'Site Coverage',
+          existing: 'Isolated single landing-page mockup ignoring inner reading or error states.',
+          mine: 'Full 9-page architecture covering Homepage, About, Services, Projects, Gallery, FAQ, Blog, Post & 404.',
+        },
+        {
+          dimension: 'Content Rhythm',
+          existing: 'Unstructured image dumps competing for attention with inquiry CTAs.',
+          mine: 'Alternating image-and-copy grid sections guiding visitors logically toward consultation.',
+        },
+        {
+          dimension: 'Team Review Speed',
+          existing: 'Subjective feedback focused on colors/fonts instead of usability and flow.',
+          mine: 'Neutral blueprint placeholders keeping feedback focused strictly on IA and user journey.',
+        },
+      ],
+      takeaway:
+        'Disciplined wireframing saves rework later: locking information architecture across all 9 pages makes visual design faster and far more coherent.',
+    },
+  },
+  {
+    slug: 'studentnest',
+    index: '05',
+    title: 'StudentNest',
+    shortTitle: 'StudentNest',
+    subtitle: 'Student-Focused UI & Navigation',
+    yearLabel: 'Figma',
+    categories: ['Web', 'Mobile'],
+    tags: ['UI Design', 'Navigation', 'Visual Hierarchy', 'Figma'],
+    image: '/images/project-studentnest.png',
+    figmaUrl:
+      'https://www.figma.com/design/bWee368ZfRBlXizShhCabw/BatterySmart-Assignment---Ram-Chandu?node-id=0-1&t=0dJ7MzZ6OKq77O2J-1',
+    isLiveFigma: true,
+    role: 'UI/UX Designer',
+    scope: 'Core Screens & Navigation Flow',
+    summary:
+      'Structured core screens, navigation flow, and visual hierarchy in Figma for a clear, student-focused browsing experience.',
+    problem:
+      'Student-facing browsing tools often feel fragmented and dense, making it harder to scan options, filter quickly, and maintain orientation between screens.',
+    solution:
+      'Designed clean, approachable core UI screens with consistent navigation landmarks, balanced card hierarchy, and effortless browsing paths tailored for students.',
+    highlights: [
+      'Structured core screens around clarity, scannable cards, and low cognitive load.',
+      'Defined predictable navigation flows helping students jump between views effortlessly.',
+      'Applied disciplined spacing, typography, and visual hierarchy in Figma.',
+    ],
+    tools: ['Figma', 'UI Design', 'User Flows', 'Visual Hierarchy', 'Auto Layout'],
+    caseStudy: {
+      impactStats: [
+        { value: 'Core UI', label: 'Student-focused browsing screens structured' },
+        { value: 'Clear Nav', label: 'Predictable navigation flow mapped across views' },
+        { value: 'Figma', label: 'Assignment prototype built with clean hierarchy' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Student Browsing Needs Review',
+          detail:
+            'Identified what students prioritize when scanning options quickly: clear titles, simple filters, low visual clutter, and effortless orientation between screens.',
+        },
+        {
+          step: '02',
+          title: 'Core Screen Architecture',
+          detail:
+            'Structured core browsing screens in Figma around scannable cards, balanced whitespace, and calm typographic hierarchy.',
+        },
+        {
+          step: '03',
+          title: 'Navigation Flow Mapping',
+          detail:
+            'Organized predictable navigation paths between primary views (Explore, Saved, Campus/Details, Guides) so users never lose context.',
+        },
+        {
+          step: '04',
+          title: 'Visual Hierarchy Refinement',
+          detail:
+            'Applied consistent spacing, contrast, and clean alignment rules to keep dense student listings comfortable to read.',
+        },
+      ],
+      whatWeAchieved: [
+        'Delivered a calm, student-centered UI concept reducing visual overwhelm on dense browsing views.',
+        'Established predictable navigation landmarks and scannable card layouts supporting quick comparison.',
+        'Demonstrated clean Figma hierarchy, Auto Layout structure, and assignment-ready visual polish.',
+        'Note: The original BatterySmart Figma link currently returns HTTP 404, so this page uses a representative UI summary until an updated file link is shared.',
+      ],
+      comparison: [
+        {
+          dimension: 'Screen Clarity',
+          existing: 'Crowded student browsing layouts mixing navigation, dense metadata, and competing actions.',
+          mine: 'Structured card grid with generous whitespace and clear headline-to-detail hierarchy.',
+        },
+        {
+          dimension: 'Navigation Orientation',
+          existing: 'Fragmented links making it harder to switch between saved items and browsing views.',
+          mine: 'Dedicated, predictable navigation shell keeping core views one click away.',
+        },
+        {
+          dimension: 'Cognitive Load',
+          existing: 'Heavy walls of text requiring slow reading to compare options.',
+          mine: 'Scannable grouping and concise visual tags tailored for fast student browsing.',
+        },
+        {
+          dimension: 'Component Consistency',
+          existing: 'Inconsistent card paddings and typography across separate screens.',
+          mine: 'Unified Figma spacing and typographic scale applied evenly across core screens.',
+        },
+      ],
+      takeaway:
+        'When designing for busy students, clarity beats cleverness—predictable navigation and calm spacing make browsing feel effortless.',
+    },
+  },
+];
+
+export const CAPABILITIES: Capability[] = [
+  {
+    id: 'research',
+    index: '01',
+    title: 'UX Research & Strategy',
+    shortTitle: 'UX Research & Strategy',
+    description:
+      'Grounded user research, competitor reviews, task analysis, and usability audits that turn guesswork into clear, evidence-backed design decisions.',
+    image: '/images/cap-research.png',
+    glyph: 'spark',
+    skills: [
+      { name: 'Task Analysis', detail: 'Breaking multi-step flows down to remove unnecessary taps and friction.' },
+      { name: 'Usability Audits', detail: 'Spotting hesitation, hierarchy gaps, and edge cases before build.' },
+      { name: 'Personas', detail: 'Capturing real user goals, contexts, and pain points succinctly.' },
+      { name: 'Heuristic Eval', detail: 'Evaluating screens against proven usability and clarity principles.' },
+    ],
+  },
+  {
+    id: 'wireframes',
+    index: '02',
+    title: 'Wireframing & Flows',
+    shortTitle: 'Wireframing & Flows',
+    description:
+      'Low-to-mid fidelity responsive wireframes, information architecture, and user flows that validate layout hierarchy and content structure early.',
+    image: '/images/cap-wireframe.png',
+    glyph: 'tri',
+    skills: [
+      { name: 'Info Architecture', detail: 'Organizing dense content into intuitive, scannable screen hierarchies.' },
+      { name: 'User Flows', detail: 'Mapping happy paths, states, and recovery steps cleanly.' },
+      { name: 'Wireframes', detail: 'Validating grid structure and rhythm before committing to polish.' },
+      { name: 'Journey Maps', detail: 'Tracing end-to-end emotion, touchpoints, and drop-off opportunities.' },
+    ],
+  },
+  {
+    id: 'ui-design',
+    index: '03',
+    title: 'UI & Visual Design',
+    shortTitle: 'UI & Visual Design',
+    description:
+      'Accessible, mobile-first web and app interfaces shaped by thoughtful typography, color theory, spacing rhythm, and unmistakable visual hierarchy.',
+    image: '/images/cap-ui.png',
+    glyph: 'clover',
+    skills: [
+      { name: 'Visual Hierarchy', detail: 'Guiding eyes naturally toward primary content and key actions.' },
+      { name: 'Mobile-First', detail: 'Designing comfortably for thumb reach and small-screen clarity.' },
+      { name: 'Color & Type', detail: 'Expressive palettes paired with crisp contrast and legibility.' },
+      { name: 'Accessible UI', detail: 'Ensuring inclusive readability, focus, and balanced spacing.' },
+    ],
+  },
+  {
+    id: 'design-systems',
+    index: '04',
+    title: 'Design Systems',
+    shortTitle: 'Design Systems',
+    description:
+      'Scalable Figma component libraries built with Auto Layout, variants, states, and semantic design tokens for color, type, spacing, elevation, and radius.',
+    image: '/images/cap-system.png',
+    glyph: 'sqcirc',
+    skills: [
+      { name: 'Design Tokens', detail: 'Structured color, spacing, radius, type, and elevation foundations.' },
+      { name: 'Variants', detail: 'Interactive component states covering default, hover, active, and empty.' },
+      { name: 'Auto Layout', detail: 'Responsive Figma frames that mirror real flexbox behavior in code.' },
+      { name: 'Libraries', detail: 'Reusable building blocks keeping multi-screen products coherent.' },
+    ],
+  },
+  {
+    id: 'prototyping',
+    index: '05',
+    title: 'Interactive Prototyping',
+    shortTitle: 'Interactive Prototyping',
+    description:
+      'Clickable Figma prototypes and thoughtful motion cues that let teams test real flows, validate micro-interactions, and experience products early.',
+    image: '/images/cap-prototype.png',
+    glyph: 'orbit',
+    skills: [
+      { name: 'Figma Flows', detail: 'Connected multi-screen prototypes simulating authentic navigation.' },
+      { name: 'Interaction Design', detail: 'Feedback states and transitions that explain what just happened.' },
+      { name: 'Adobe XD', detail: 'Rapid interactive screen exploration across web and mobile canvases.' },
+      { name: 'Motion & Video', detail: 'Clear pacing and animated demos explaining complex product intent.' },
+    ],
+  },
+  {
+    id: 'handoff',
+    index: '06',
+    title: 'Developer Handoff',
+    shortTitle: 'Developer Handoff',
+    description:
+      'A Computer Science foundation enables developer-ready specs in Figma Dev Mode, front-end slicing, and smooth collaboration with React/HTML/CSS teams.',
+    image: '/images/cap-handoff.png',
+    glyph: 'cross',
+    skills: [
+      { name: 'Dev Mode', detail: 'Clean redlines, tokens, and inspectable spacing ready for implementation.' },
+      { name: 'Front-end Slicing', detail: 'Translating layouts accurately with HTML5, CSS3, and JavaScript.' },
+      { name: 'React.js', detail: 'Component thinking that matches how modern engineering teams ship.' },
+      { name: 'Collaboration', detail: 'Iterative QA feedback keeping shipped pixels true to intent.' },
+    ],
+  },
+];
+
+export const SKILLS_RIBBON = [
+  'Figma',
+  'Auto Layout',
+  'Variants',
+  'Dev Mode',
+  'Adobe XD',
+  'Photoshop',
+  'Illustrator',
+  'Canva',
+  'User Research',
+  'Task Analysis',
+  'Usability Audits',
+  'Information Architecture',
+  'Wireframing',
+  'Journey Mapping',
+  'Heuristic Evaluation',
+  'Design Systems',
+  'Design Tokens',
+  'Accessible UI',
+  'Mobile-First',
+  'HTML5',
+  'CSS3',
+  'JavaScript',
+  'React.js',
+  'AI Design Tools',
+  'Animation & Video',
+];
+
+export const MARKS_ITEMS = [
+  'Figma',
+  'Zaalima Dev',
+  'SoundSync',
+  'StoreLens',
+  'Juice App',
+  'StudentNest',
+  'Home Interior',
+  'DSU Trichy',
+  'Adobe XD',
+  'Photoshop',
+  'Illustrator',
+  'Dev Mode',
+  'Design Tokens',
+  'React.js',
+  'HTML5 / CSS3',
+  'Auto Layout',
+  'Canva',
+  'UCD Methods',
+  'Mobile-First',
+  'Prototyping',
+];
+
+export const EXPERIENCE_CARD = {
+  badge: 'Experience',
+  date: 'Jul 2025 – Sep 2025',
+  title: 'UI/UX Design Intern',
+  sub: 'Zaalima Development (Remote)',
+  bullets: [
+    'Designed responsive web and mobile UI screens and interactive Figma prototypes for client products.',
+    'Created wireframes, user flows, and heuristic evaluations to identify usability gaps and guide design iterations.',
+    'Partnered with developers on design handoff and front-end slicing to support accurate implementation.',
+  ],
+  tags: ['Responsive UI', 'Figma Prototypes', 'Heuristic Evaluation', 'Dev Handoff', 'Front-end Slicing'],
+};
+
+export const EDUCATION_CARD = {
+  badge: 'Education',
+  date: '2022 – 2026',
+  title: 'B.Tech, Computer Science & Engineering',
+  sub: 'Dhanalakshmi Srinivasan University, Trichy',
+  bullets: [
+    'CGPA: 7.89 — bridging strong technical CS fundamentals with human-centered UI/UX craft.',
+    'Fluent in English, Telugu, and Tamil for clear cross-functional team communication.',
+    'Hands-on foundation in HTML5, CSS3, JavaScript, React.js, and AI-assisted design workflows.',
+  ],
+  tags: ['CGPA: 7.89', 'English', 'Telugu', 'Tamil', 'CSE 2026'],
+};
