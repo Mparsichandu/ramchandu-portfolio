@@ -5,6 +5,7 @@ import { Glyph } from '../components/Glyphs';
 import { ProjectMockup } from '../components/ProjectMockups';
 import { PROJECTS } from '../data/portfolio';
 import { useRevealObserver } from '../hooks/useReveal';
+import { useSeo } from '../hooks/useSeo';
 
 export const CaseStudyPage: React.FC = () => {
   const { slug } = useParams();
@@ -25,6 +26,12 @@ export const CaseStudyPage: React.FC = () => {
   const next = PROJECTS[(idx + 1) % PROJECTS.length];
 
   useRevealObserver(`case-${project.slug}`);
+  useSeo({
+    title: `${project.title} — Case Study | Ram Chandu`,
+    description: `${project.summary} Designed by Mudedla Parsi Ram Chandu (${project.role}).`,
+    path: `/work/${project.slug}`,
+    image: project.image.startsWith('/images/projects/') ? project.image : undefined,
+  });
 
   return (
     <>

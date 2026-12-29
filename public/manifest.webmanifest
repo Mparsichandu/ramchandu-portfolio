@@ -1,0 +1,21 @@
+{
+  "name": "Ram Chandu — UI/UX Designer Portfolio",
+  "short_name": "Ram Chandu",
+  "description": "UI/UX Designer portfolio by Mudedla Parsi Ram Chandu featuring case studies, Figma design systems, wireframes, and interactive prototypes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10110f",
+  "theme_color": "#10110f",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

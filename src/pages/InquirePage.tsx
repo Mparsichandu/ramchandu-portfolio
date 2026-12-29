@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ContactFooter } from '../components/ContactFooter';
 import { Glyph } from '../components/Glyphs';
 import { PROFILE } from '../data/portfolio';
+import { useSeo } from '../hooks/useSeo';
 
 const REASONS = [
   'UI/UX Internship role',
@@ -15,6 +16,12 @@ const REASONS = [
 const TIMELINES = ['Immediately', 'Within 1 month', 'Within 2–3 months', 'Flexible / exploring'];
 
 export const InquirePage: React.FC = () => {
+  useSeo({
+    title: 'Contact & Hire Ram Chandu — UI/UX Designer',
+    description:
+      'Reach out to Mudedla Parsi Ram Chandu for UI/UX internships, full-time designer roles, freelance product redesigns, or Figma design systems.',
+    path: '/inquire',
+  });
   const [step, setStep] = useState(1);
   const [reason, setReason] = useState(REASONS[0]);
   const [timeline, setTimeline] = useState(TIMELINES[0]);

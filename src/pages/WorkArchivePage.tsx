@@ -5,6 +5,7 @@ import { Glyph } from '../components/Glyphs';
 import { ProjectMockup } from '../components/ProjectMockups';
 import { PROJECTS, ProjectCategory } from '../data/portfolio';
 import { useRevealObserver } from '../hooks/useReveal';
+import { useSeo } from '../hooks/useSeo';
 
 const FILTERS: ('All' | ProjectCategory)[] = [
   'All',
@@ -19,6 +20,12 @@ export const WorkArchivePage: React.FC = () => {
   const [filter, setFilter] = useState<'All' | ProjectCategory>('All');
   const navigate = useNavigate();
   useRevealObserver(`archive-${filter}`);
+  useSeo({
+    title: 'Projects & Case Studies — Ram Chandu | UI/UX Designer',
+    description:
+      'Explore 5 UI/UX case studies by Mudedla Parsi Ram Chandu covering mobile-first redesigns, SaaS onboarding, Figma design systems, usability audits, and responsive web wireframes.',
+    path: '/work',
+  });
 
   const items = useMemo(() => {
     if (filter === 'All') return PROJECTS;
