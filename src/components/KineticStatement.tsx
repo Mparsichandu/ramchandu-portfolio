@@ -117,11 +117,15 @@ export const KineticStatement: React.FC = () => {
         };
       };
 
-      // Initial resting states
-      gsap.set(allWords.filter((w) => !w.classList.contains('ac-sh')).flatMap((w) => Array.from(w.querySelectorAll('.c'))), {
-        yPercent: 115,
+      // Smooth pure opacity + lift reveal (zero sliced glyph corners on any frame!)
+      const allChars = allWords
+        .filter((w) => !w.classList.contains('ac-sh'))
+        .flatMap((w) => Array.from(w.querySelectorAll('.c')));
+      gsap.set(allChars, {
+        yPercent: 34,
+        opacity: 0,
       });
-      gsap.set(heading.querySelectorAll('.ac-sh'), { scale: 0, rotation: -35 });
+      gsap.set(heading.querySelectorAll('.ac-sh'), { scale: 0, rotation: -35, opacity: 0 });
       gsap.set(section.querySelectorAll('.kt-vox-item'), { scale: 0, opacity: 0 });
       gsap.set([fxLime, fxInk, iris], { scale: 0, autoAlpha: 0 });
 
@@ -140,7 +144,8 @@ export const KineticStatement: React.FC = () => {
       });
       preTl.to(charsOf(['i', 'research']), {
         yPercent: 0,
-        duration: 0.55,
+        opacity: 1,
+        duration: 0.65,
         stagger: 0.04,
         ease: 'power3.out',
       });
@@ -186,85 +191,101 @@ export const KineticStatement: React.FC = () => {
       }, 0.25);
       tl.to(heading, { x: 0, y: 0, scale: 1, duration: 0.85, ease: 'power3.inOut' }, 0.25);
 
+      // Ensure only ONE floating pill group is ever visible at a time
+      const hideOtherVox = (keep?: string) => {
+        VOX_GROUPS.forEach((g) => {
+          if (g.id !== keep) {
+            gsap.set(voxEls(g.id), { opacity: 0, scale: 0 });
+          }
+        });
+      };
+
       // 2. Burst icon pop + radial lime explosion -> theme flip to LIME
       const burstEl = wordEl('burst');
       if (burstEl) {
-        tl.to(burstEl, { scale: 1, rotation: 90, duration: 0.55, ease: 'back.out(1.7)' }, 0.7);
+        tl.to(burstEl, { scale: 1, opacity: 1, rotation: 90, duration: 0.55, ease: 'back.out(1.7)' }, 0.7);
       }
-      tl.to(voxEls('g0'), { yPercent: -30, scale: 0, opacity: 0, rotation: 40, duration: 0.45, ease: 'power2.in' }, 1.15);
+      tl.to(voxEls('g0'), { yPercent: -24, scale: 0, opacity: 0, duration: 0.4, ease: 'power2.in' }, 1.15);
       tl.set(fxLime, { autoAlpha: 1, scale: 0 }, 1.25);
-      tl.to(fxLime, { scale: maxDiag, rotation: 140, duration: 0.75, ease: 'power2.in' }, 1.25);
-      tl.add(() => setTheme('lime'), 1.98);
-      tl.set(fxLime, { autoAlpha: 0, scale: 0 }, 2.02);
+      tl.to(fxLime, { scale: maxDiag, rotation: 140, duration: 0.8, ease: 'power2.inOut' }, 1.25);
+      tl.add(() => {
+        setTheme('lime');
+        hideOtherVox('g1');
+      }, 1.98);
+      tl.set(fxLime, { autoAlpha: 0, scale: 0 }, 2.08);
 
       // 3. Reveal "WHAT USERS NEED," + voxel group g1
       tl.add(() => {
         section.setAttribute('data-focus', 'on');
         setCur(['what', 'users', 'need']);
-      }, 2.1);
-      tl.to(charsOf(['what', 'users', 'need']), { yPercent: 0, duration: 0.65, stagger: 0.03, ease: 'power3.out' }, 2.1);
-      tl.to(voxEls('g1'), { scale: 1, opacity: 1, duration: 0.55, stagger: 0.1, ease: 'back.out(1.7)' }, 2.15);
+        hideOtherVox('g1');
+      }, 2.12);
+      tl.to(charsOf(['what', 'users', 'need']), { yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.03, ease: 'power3.out' }, 2.12);
+      tl.to(voxEls('g1'), { scale: 1, opacity: 1, duration: 0.55, stagger: 0.1, ease: 'back.out(1.7)' }, 2.18);
 
       // 4. Focus "FIX" + g2 swap
-      tl.add(() => setCur(['fix']), 3.15);
-      tl.to(charsOf(['fix']), { yPercent: 0, duration: 0.5, stagger: 0.04, ease: 'power3.out' }, 3.15);
-      tl.to(voxEls('g1'), { yPercent: -30, scale: 0, opacity: 0, duration: 0.4, ease: 'power2.in' }, 3.2);
+      tl.add(() => {
+        setCur(['fix']);
+        hideOtherVox('g2');
+      }, 3.15);
+      tl.to(charsOf(['fix']), { yPercent: 0, opacity: 1, duration: 0.55, stagger: 0.04, ease: 'power3.out' }, 3.15);
+      tl.to(voxEls('g1'), { yPercent: -24, scale: 0, opacity: 0, duration: 0.35, ease: 'power2.in' }, 3.0);
       tl.to(voxEls('g2'), { scale: 1, opacity: 1, duration: 0.55, stagger: 0.1, ease: 'back.out(1.7)' }, 3.35);
 
-      // 5. Slide "WHAT SLOWS" from left + "FLOWS DOWN," from right
+      // 5. Slide "WHAT SLOWS" from left + "FLOWS DOWN," from right (no sliced glyph slivers!)
       tl.add(() => setCur(['what2', 'slows']), 4.05);
       tl.fromTo(
         elsOf(['what2', 'slows']),
-        { x: -window.innerWidth * 0.45 },
+        { x: -window.innerWidth * 0.28 },
         { x: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out' },
         4.05
       );
-      tl.to(charsOf(['what2', 'slows']), { yPercent: 0, duration: 0.55, stagger: 0.025, ease: 'power3.out' }, 4.1);
+      tl.to(charsOf(['what2', 'slows']), { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.025, ease: 'power3.out' }, 4.1);
 
       tl.add(() => setCur(['flows', 'down']), 5.0);
       tl.fromTo(
         elsOf(['flows', 'down']),
-        { x: window.innerWidth * 0.45 },
+        { x: window.innerWidth * 0.28 },
         { x: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out' },
         5.0
       );
-      tl.to(charsOf(['flows', 'down']), { yPercent: 0, duration: 0.55, stagger: 0.025, ease: 'power3.out' }, 5.05);
+      tl.to(charsOf(['flows', 'down']), { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.025, ease: 'power3.out' }, 5.05);
 
       // 6. Spark icon pop + radial INK explosion -> theme flip back to INK
       const sparkEl = wordEl('spark');
       if (sparkEl) {
-        tl.to(sparkEl, { scale: 1, rotation: 0, duration: 0.55, ease: 'back.out(1.8)' }, 5.85);
+        tl.to(sparkEl, { scale: 1, opacity: 1, rotation: 0, duration: 0.55, ease: 'back.out(1.8)' }, 5.85);
       }
       tl.to(voxEls('g2'), { yPercent: -30, scale: 0, opacity: 0, duration: 0.4, ease: 'power2.in' }, 6.0);
       tl.set(fxInk, { autoAlpha: 1, scale: 0 }, 6.15);
-      tl.to(fxInk, { scale: maxDiag, duration: 0.75, ease: 'power2.in' }, 6.15);
+      tl.to(fxInk, { scale: maxDiag, duration: 0.8, ease: 'power2.inOut' }, 6.15);
       tl.add(() => setTheme('ink'), 6.88);
-      tl.set(fxInk, { autoAlpha: 0, scale: 0 }, 6.92);
+      tl.set(fxInk, { autoAlpha: 0, scale: 0 }, 6.96);
 
       // 7. Reveal "AND DESIGN" + g3 voxels
       tl.add(() => setCur(['and', 'design']), 7.0);
-      tl.to(charsOf(['and', 'design']), { yPercent: 0, duration: 0.6, stagger: 0.03, ease: 'power3.out' }, 7.0);
+      tl.to(charsOf(['and', 'design']), { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.03, ease: 'power3.out' }, 7.0);
       tl.to(voxEls('g3'), { scale: 1, opacity: 1, duration: 0.55, stagger: 0.1, ease: 'back.out(1.8)' }, 7.05);
 
       // 8. Pinwheel icon pop + radial LIME explosion -> theme flip to LIME
       const pwEl = wordEl('pinwheel');
       if (pwEl) {
-        tl.to(pwEl, { scale: 1, rotation: 180, duration: 0.55, ease: 'back.out(1.7)' }, 7.85);
+        tl.to(pwEl, { scale: 1, opacity: 1, rotation: 180, duration: 0.55, ease: 'back.out(1.7)' }, 7.85);
       }
       tl.set(fxLime, { autoAlpha: 1, scale: 0 }, 8.1);
-      tl.to(fxLime, { scale: maxDiag, rotation: 180, duration: 0.75, ease: 'power2.in' }, 8.1);
+      tl.to(fxLime, { scale: maxDiag, rotation: 180, duration: 0.8, ease: 'power2.inOut' }, 8.1);
       tl.add(() => setTheme('lime'), 8.83);
-      tl.set(fxLime, { autoAlpha: 0, scale: 0 }, 8.87);
+      tl.set(fxLime, { autoAlpha: 0, scale: 0 }, 8.92);
 
       // 9. Slide "WHAT FEELS" + Focus "CLEAR." -> hold all lit
       tl.add(() => setCur(['what3', 'feels', 'clear']), 8.95);
       tl.fromTo(
         elsOf(['what3', 'feels']),
-        { x: -window.innerWidth * 0.4 },
+        { x: -window.innerWidth * 0.25 },
         { x: 0, duration: 0.75, stagger: 0.08, ease: 'power3.out' },
         8.95
       );
-      tl.to(charsOf(['what3', 'feels', 'clear']), { yPercent: 0, duration: 0.55, stagger: 0.025, ease: 'power3.out' }, 9.0);
+      tl.to(charsOf(['what3', 'feels', 'clear']), { yPercent: 0, opacity: 1, duration: 0.6, stagger: 0.025, ease: 'power3.out' }, 9.0);
       tl.add(() => {
         section.setAttribute('data-focus', 'off');
         resetCur();
@@ -272,9 +293,12 @@ export const KineticStatement: React.FC = () => {
       tl.to(voxEls('g3'), { yPercent: -35, scale: 0, opacity: 0, duration: 0.45, ease: 'power2.in' }, 10.2);
 
       // 10. Center `.k-iris` circle expansion directly into `#about` (#10110f)
+      // Gently fade heading out as iris fills so no low-contrast dark-on-dark flash occurs
+      tl.to(heading, { opacity: 0, duration: 0.35, ease: 'power2.out' }, 10.6);
       tl.set(iris, { autoAlpha: 1, scale: 0 }, 10.65);
-      tl.to(iris, { scale: 1, duration: 0.72, ease: 'power2.in' }, 10.65);
+      tl.to(iris, { scale: 1, duration: 0.72, ease: 'power2.inOut' }, 10.65);
       tl.add(() => setTheme('ink'), 11.37);
+      tl.set(heading, { opacity: 1 }, 11.42);
       tl.to({}, { duration: 0.12 }, 11.37);
 
       // Handle scroll reverse smoothly above start
