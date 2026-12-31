@@ -806,6 +806,68 @@ export const EXPERIENCE_CARD = {
   tags: ['Responsive UI', 'Figma Prototypes', 'Heuristic Evaluation', 'Dev Handoff', 'Front-end Slicing'],
 };
 
+export interface IllustrationItem {
+  id: string;
+  index: string;
+  title: string;
+  style: string;
+  src: string;
+  featured?: boolean;
+}
+
+export const ILLUSTRATIONS: IllustrationItem[] = [
+  {
+    id: 'ink-01',
+    index: '01',
+    title: 'Wavy Hair & Blazer',
+    style: 'Ink Bust · Original Reference',
+    src: '/images/illustrations/ink-portrait-01.jpg',
+    featured: true,
+  },
+  {
+    id: 'ink-02',
+    index: '02',
+    title: 'Designer in Glasses',
+    style: 'Ink Bust · Editorial Line Art',
+    src: '/images/illustrations/ink-portrait-02.jpg',
+  },
+  {
+    id: 'ink-03',
+    index: '03',
+    title: 'Cap & Hoodie',
+    style: 'Ink Bust · Streetwear Series',
+    src: '/images/illustrations/ink-portrait-03.jpg',
+  },
+  {
+    id: 'ink-04',
+    index: '04',
+    title: 'Curly Artist',
+    style: 'Ink Bust · Expressive Contour',
+    src: '/images/illustrations/ink-portrait-04.jpg',
+  },
+  {
+    id: 'ink-05',
+    index: '05',
+    title: 'Studio Headphones',
+    style: 'Ink Bust · Sound & Focus',
+    src: '/images/illustrations/ink-portrait-05.jpg',
+  },
+  {
+    id: 'ink-06',
+    index: '06',
+    title: 'Tailored Collar',
+    style: 'Ink Bust · Clean Contrast',
+    src: '/images/illustrations/ink-portrait-06.jpg',
+  },
+  {
+    id: 'ink-07',
+    index: '07',
+    title: 'Sleek Bob & Coat',
+    style: 'Ink Bust · Minimal Silhouette',
+    src: '/images/illustrations/ink-portrait-07.jpg',
+  },
+];
+
 export const EDUCATION_CARD = {
   badge: 'Education',
   date: '2022 – 2026',
