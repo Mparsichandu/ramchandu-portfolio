@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ArrowUpRight, Lock } from 'lucide-react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import { PROJECTS, Project } from '@/data/portfolio';
 import { useAppTransition } from '@/context/TransitionContext';
 import { GlyphText, RevealHeading } from './GlyphText';
@@ -11,10 +11,9 @@ import { ThreeBookShowcase } from './ThreeBookShowcase';
 import { ProjectMockup } from './ProjectMockups';
 
 // Keep 03.1 Case Studies strictly focused on the 5 UI/UX Figma projects
-// (Chromatic Editions lives cleanly in its own dedicated 03.2 section below!)
 const CASE_STUDIES = PROJECTS.filter((p) => p.slug !== 'chromatic-editions');
 
-const SLICE_START = 0.1; // 0.00..0.10 = Search bar glides smoothly into focus at center
+const SLICE_START = 0.08;
 const SLICE_END = 0.98;
 const SLICE_SPAN = (SLICE_END - SLICE_START) / CASE_STUDIES.length;
 
@@ -36,7 +35,6 @@ export const WorksSection: React.FC = () => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const barWrapRef = useRef<HTMLDivElement | null>(null);
   const windowRef = useRef<HTMLDivElement | null>(null);
-  const tiltRef = useRef({ rx: 0, ry: 0, trx: 0, try: 0 });
   const smoothRawRef = useRef(0);
 
   const [activeIdx, setActiveIdx] = useState(0);
@@ -63,7 +61,7 @@ export const WorksSection: React.FC = () => {
     );
   }, [manualQuery]);
 
-  // Liquid-smooth damped RAF driver + interactive subtle 3D mouse tilt
+  // Smooth damped scroll-driven showcase driver (zero jitter, zero fake chrome noise)
   useEffect(() => {
     let raf = 0;
 
@@ -78,32 +76,25 @@ export const WorksSection: React.FC = () => {
       const scrollable = Math.max(1, track.offsetHeight - window.innerHeight);
       const targetRaw = clamp(-rect.top / scrollable, 0, 1);
 
-      // Exponential smoothing kills wheel/trackpad jitter completely!
-      smoothRawRef.current += (targetRaw - smoothRawRef.current) * 0.13;
+      smoothRawRef.current += (targetRaw - smoothRawRef.current) * 0.14;
       const raw = smoothRawRef.current;
-
-      // Smooth 3D card tilt interpolation
-      const tilt = tiltRef.current;
-      tilt.rx += (tilt.trx - tilt.rx) * 0.1;
-      tilt.ry += (tilt.try - tilt.ry) * 0.1;
 
       const isMobile = window.innerWidth <= 820;
       const enterT = easeOutQuint(clamp(raw / SLICE_START, 0, 1));
-      const dockT = easeInOutCubic(clamp((raw - (SLICE_START - 0.03)) / 0.09, 0, 1));
+      const dockT = easeInOutCubic(clamp((raw - (SLICE_START - 0.02)) / 0.08, 0, 1));
 
-      const midOffset = isMobile ? 96 : 168;
+      const midOffset = isMobile ? 80 : 140;
       const barY = (1 - dockT) * midOffset;
-      const barScale = 0.88 + enterT * 0.12;
-      const barOpacity = clamp(0.45 + enterT * 0.55, 0, 1);
+      const barScale = 0.92 + enterT * 0.08;
+      const barOpacity = clamp(0.55 + enterT * 0.45, 0, 1);
 
       barWrap.style.transform = `translate3d(0, ${barY.toFixed(2)}px, 0) scale(${barScale.toFixed(4)})`;
       barWrap.style.opacity = barOpacity.toFixed(3);
 
-      // Entry phase before first project opens
       if (raw < SLICE_START) {
         winEl.style.opacity = '0';
-        winEl.style.filter = 'blur(8px)';
-        winEl.style.transform = 'translate3d(0, 34px, 0) scale(0.95)';
+        winEl.style.filter = 'blur(6px)';
+        winEl.style.transform = 'translate3d(0, 26px, 0) scale(0.97)';
         winEl.style.pointerEvents = 'none';
         if (prevTypedRef.current !== '') {
           prevTypedRef.current = '';
@@ -120,7 +111,6 @@ export const WorksSection: React.FC = () => {
         return;
       }
 
-      // 5 smooth Figma case study slices
       const idx = clamp(Math.floor((raw - SLICE_START) / SLICE_SPAN), 0, CASE_STUDIES.length - 1);
       const local = clamp((raw - SLICE_START - idx * SLICE_SPAN) / SLICE_SPAN, 0, 1);
       const project = CASE_STUDIES[idx];
@@ -130,9 +120,8 @@ export const WorksSection: React.FC = () => {
         setActiveIdx(idx);
       }
 
-      // Smooth character-by-character auto search typing
-      const fullQuery = `${project.shortTitle}  ·  ${project.yearLabel}`;
-      const typeProg = easeInOutCubic(clamp(local / 0.28, 0, 1));
+      const fullQuery = project.title;
+      const typeProg = easeInOutCubic(clamp(local / 0.25, 0, 1));
       const chars = Math.round(typeProg * fullQuery.length);
       const nextTyped = fullQuery.slice(0, chars);
       const typingNow = typeProg > 0.02 && typeProg < 0.98;
@@ -146,19 +135,18 @@ export const WorksSection: React.FC = () => {
         setIsTyping(typingNow);
       }
 
-      // Liquid open-in + blur-focus + smooth exit-out transitions!
-      const openIn = easeOutQuint(clamp((local - 0.14) / 0.24, 0, 1));
+      const openIn = easeOutQuint(clamp((local - 0.12) / 0.22, 0, 1));
       const isLast = idx === CASE_STUDIES.length - 1;
-      const openOut = isLast ? 0 : easeInOutCubic(clamp((local - 0.84) / 0.16, 0, 1));
+      const openOut = isLast ? 0 : easeInOutCubic(clamp((local - 0.85) / 0.15, 0, 1));
       const vis = clamp(openIn * (1 - openOut), 0, 1);
 
-      const yShift = (1 - openIn) * 26 - openOut * 20;
-      const scaleVal = 0.955 + openIn * 0.045 - openOut * 0.025;
-      const blurPx = (1 - vis) * 6;
+      const yShift = (1 - openIn) * 20 - openOut * 16;
+      const scaleVal = 0.97 + openIn * 0.03 - openOut * 0.015;
+      const blurPx = (1 - vis) * 4;
 
       winEl.style.opacity = vis.toFixed(3);
       winEl.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
-      winEl.style.transform = `perspective(1400px) translate3d(0, ${yShift.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)}) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`;
+      winEl.style.transform = `translate3d(0, ${yShift.toFixed(2)}px, 0) scale(${scaleVal.toFixed(4)})`;
       winEl.style.pointerEvents = vis > 0.4 ? 'auto' : 'none';
 
       const openFlag = vis > 0.45;
@@ -171,19 +159,6 @@ export const WorksSection: React.FC = () => {
     raf = requestAnimationFrame(update);
     return () => cancelAnimationFrame(raf);
   }, []);
-
-  const handleWindowMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
-    const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-    tiltRef.current.try = nx * 4.2;
-    tiltRef.current.trx = -ny * 3.2;
-  };
-
-  const handleWindowLeave = () => {
-    tiltRef.current.trx = 0;
-    tiltRef.current.try = 0;
-  };
 
   const jumpToProject = useCallback(
     (idx: number) => {
@@ -201,7 +176,6 @@ export const WorksSection: React.FC = () => {
   );
 
   const activeProject: Project = CASE_STUDIES[activeIdx] ?? CASE_STUDIES[0];
-  const showingManual = searchFocused;
 
   return (
     <section id="work" className="sec works-sec wsb-sec x">
@@ -214,13 +188,8 @@ export const WorksSection: React.FC = () => {
           <RevealHeading id="work-h">
             <GlyphText text="My works" />
           </RevealHeading>
-          <p className="wsb-head-hint">
-            Subdivided into Case Studies, Chromatic Editions, and Ink Portraits — scroll through
-            each interactive stage below.
-          </p>
         </div>
 
-        {/* Clean Work Sub-Section Jump Bar */}
         <div className="work-subnav" role="navigation" aria-label="Work sub-sections">
           <button
             type="button"
@@ -241,32 +210,27 @@ export const WorksSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-Section 03.1: Tall native sticky scroll track — zero pin-spacer flicker */}
-      <div id="work-cases" ref={trackRef} className="wsb-track" aria-label="Interactive scroll-driven project showcase">
+      {/* Sub-Section 03.1: Clean Minimal Obsidian Search Showcase */}
+      <div id="work-cases" ref={trackRef} className="wsb-track" aria-label="Project showcase">
         <div className="wsb-sticky">
           <div className="wrap wsb-stage">
-            {/* Spotlight Search Bar */}
+            {/* Sleek Minimal Spotlight Search Bar (dark obsidian editorial match) */}
             <div
               ref={barWrapRef}
               className={`wsb-bar-wrap ${searchFocused ? 'focused' : ''} ${isTyping ? 'searching' : ''}`}
             >
               <div className="wsb-bar">
-                <div className="wsb-dots" aria-hidden="true">
-                  <span className="d-lime" />
-                  <span />
-                  <span />
-                </div>
+                <Search size={15} className={`wsb-ico ${isTyping ? 'pulse' : ''}`} aria-hidden="true" />
 
                 <div className="wsb-input-area">
-                  <Search size={16} className={`wsb-ico ${isTyping ? 'pulse' : ''}`} aria-hidden="true" />
-                  {showingManual ? (
+                  {searchFocused ? (
                     <input
                       type="text"
                       className="wsb-real-input"
                       value={manualQuery}
                       onChange={(e) => setManualQuery(e.target.value)}
                       onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
-                      placeholder="Type a project name (SoundSync, StoreLens, Juice...)"
+                      placeholder="Search project…"
                       aria-label="Search portfolio projects"
                       autoFocus
                     />
@@ -281,15 +245,9 @@ export const WorksSection: React.FC = () => {
                       aria-label="Click to search projects manually"
                     >
                       {typedText ? (
-                        <>
-                          <span className="wsb-url-prefix">
-                            <Lock size={11} aria-hidden="true" />
-                            ramchandu.design/work/
-                          </span>
-                          <span className="wsb-typed">{typedText}</span>
-                        </>
+                        <span className="wsb-typed">{typedText}</span>
                       ) : (
-                        <span className="wsb-placeholder">Search my work…</span>
+                        <span className="wsb-placeholder">Search projects…</span>
                       )}
                       <span
                         className={`wsb-caret ${isTyping ? 'typing' : ''}`}
@@ -300,18 +258,9 @@ export const WorksSection: React.FC = () => {
                 </div>
 
                 <span className={`wsb-status-pill ${isResultOpen ? 'open' : ''}`}>
-                  {isTyping ? (
-                    <span className="wsb-pill-inner">
-                      Searching…
-                    </span>
-                  ) : isResultOpen ? (
-                    `${activeProject.index} / 0${CASE_STUDIES.length}`
-                  ) : (
-                    'Scroll ↓'
-                  )}
+                  {`${activeProject.index} / 0${CASE_STUDIES.length}`}
                 </span>
 
-                {/* Subtle shimmer ONLY inside the search pill while auto-searching (no bottom page bar!) */}
                 <span className="wsb-bar-shimmer" aria-hidden="true" />
               </div>
 
@@ -334,7 +283,6 @@ export const WorksSection: React.FC = () => {
                         >
                           <span className="wsb-drop-idx">{p.index}</span>
                           <span className="wsb-drop-title">{p.title}</span>
-                          <span className="wsb-drop-sub">{p.subtitle}</span>
                           <ArrowUpRight size={14} className="wsb-drop-arr" />
                         </button>
                       );
@@ -344,28 +292,8 @@ export const WorksSection: React.FC = () => {
               )}
             </div>
 
-            {/* Interactive 3D-Tilt Project Browser Window */}
-            <div
-              ref={windowRef}
-              className="wsb-window"
-              onPointerMove={handleWindowMove}
-              onPointerLeave={handleWindowLeave}
-            >
-              <div className="wsb-win-chrome">
-                <span className="wsb-win-route mono">
-                  ramchandu.design/work/{activeProject.slug}
-                </span>
-                <div className="wsb-win-badges">
-                  {activeProject.isLiveFigma && (
-                    <span className="wsb-live-badge">
-                      <span className="live-dot" />
-                      Live Figma
-                    </span>
-                  )}
-                  <span className="mono wsb-win-year">{activeProject.yearLabel}</span>
-                </div>
-              </div>
-
+            {/* Clean Airy Editorial Project Card (zero cluttered browser chrome/stat boxes) */}
+            <div ref={windowRef} className="wsb-window">
               <div className="wsb-win-body">
                 <button
                   type="button"
@@ -374,30 +302,25 @@ export const WorksSection: React.FC = () => {
                   aria-label={`Open ${activeProject.title} case study`}
                 >
                   <ProjectMockup slug={activeProject.slug} />
-                  <span className="wsb-preview-hint">Open case study ↗</span>
+                  <span className="wsb-preview-hint">View ↗</span>
                 </button>
 
                 <div className="wsb-info">
-                  <div className="wsb-tags">
-                    {activeProject.tags.slice(0, 3).map((t) => (
-                      <span key={t} className="lx-tag">
-                        {t}
-                      </span>
-                    ))}
+                  <div className="wsb-meta-line mono">
+                    <span>{activeProject.index}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeProject.yearLabel}</span>
+                    {activeProject.isLiveFigma && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="wsb-meta-live">Live Figma</span>
+                      </>
+                    )}
                   </div>
 
                   <h3 className="wsb-title">{activeProject.title}</h3>
                   <p className="wsb-subtitle">{activeProject.subtitle}</p>
                   <p className="wsb-summary">{activeProject.summary}</p>
-
-                  <div className="wsb-stats">
-                    {activeProject.caseStudy.impactStats.slice(0, 2).map((st) => (
-                      <div key={st.label} className="wsb-stat">
-                        <strong>{st.value}</strong>
-                        <span>{st.label}</span>
-                      </div>
-                    ))}
-                  </div>
 
                   <div className="wsb-actions">
                     <Link
@@ -421,7 +344,7 @@ export const WorksSection: React.FC = () => {
               </div>
             </div>
 
-            {/* Clean Quick-Jump Tabs (bottom percentage/progress bar completely removed!) */}
+            {/* Clean Minimal Tabs */}
             <div className="wsb-tabs" role="tablist" aria-label="Jump to project">
               {CASE_STUDIES.map((p, i) => (
                 <button
@@ -441,7 +364,7 @@ export const WorksSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-Section 03.2: Interactive 3D Hardcover Artbooks (Chromatic Editions + Ink Portraits) */}
+      {/* Sub-Section 03.2: Interactive 3D Hardcover Artbooks */}
       <ThreeBookShowcase />
 
       <div className="wrap works-foot">
@@ -449,10 +372,6 @@ export const WorksSection: React.FC = () => {
           <span>See every project</span>
           <span className="pill-arrow slide-r">→</span>
         </Link>
-        <span className="legend">
-          <span className="live-dot" />
-          <span>Interactive search browser · click any tab or open case study</span>
-        </span>
       </div>
     </section>
   );

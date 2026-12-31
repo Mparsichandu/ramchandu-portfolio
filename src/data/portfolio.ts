@@ -991,6 +991,34 @@ export const ILLUSTRATIONS: IllustrationItem[] = [
     style: 'Ink Bust · Minimal Silhouette',
     src: '/images/illustrations/ink-portrait-07.jpg',
   },
+  {
+    id: 'ink-08',
+    index: '08',
+    title: 'Dachshund in Sweater',
+    style: 'Ink Study · Companion Series',
+    src: '/images/illustrations/ink-portrait-08.jpg',
+  },
+  {
+    id: 'ink-09',
+    index: '09',
+    title: 'Sleeping Cat & Ferns',
+    style: 'Ink Study · Botanical Pet',
+    src: '/images/illustrations/ink-portrait-09.jpg',
+  },
+  {
+    id: 'ink-10',
+    index: '10',
+    title: 'Shiba Inu Portrait',
+    style: 'Ink Study · Expressive Fauna',
+    src: '/images/illustrations/ink-portrait-10.jpg',
+  },
+  {
+    id: 'ink-11',
+    index: '11',
+    title: 'Botanical Fox',
+    style: 'Ink Study · Woodland Series',
+    src: '/images/illustrations/ink-portrait-11.jpg',
+  },
 ];
 
 export type ChromaticFormat = 'Poster' | 'Laptop' | 'Phone' | 'Square';

@@ -5,17 +5,7 @@ import Link from 'next/link';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {
-  ArrowUpRight,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Contrast,
-  Download,
-  Expand,
-  FileText,
-  X,
-} from 'lucide-react';
+import { ArrowUpRight, BookOpen, Contrast, FileText } from 'lucide-react';
 import { CHROMATIC_POSTERS, ILLUSTRATIONS } from '@/data/portfolio';
 import {
   BookArtwork,
@@ -24,17 +14,16 @@ import {
   createColophonTexture,
   createCoverRoughnessTexture,
   createFrontCoverTexture,
+  drawArtworkPageTexture,
 } from './bookTextures';
 
-// Exact Wawa Sensei 3D Book dimensions & skeletal bone curve constants
+// Exact 3D Book dimensions & skeletal bone curve constants
 const PAGE_WIDTH = 1.28;
 const PAGE_HEIGHT = 1.71;
-// Increased depth separation prevents mid-turn page merging & Z-fighting at all angles
 const PAGE_DEPTH = 0.011;
 const PAGE_SEGMENTS = 30;
 const SEGMENT_WIDTH = PAGE_WIDTH / PAGE_SEGMENTS;
 
-// Smooth non-intersecting gull-wing book arch + silky cardstock turn bend
 function openSlope(u: number): number {
   return 0.25 * (1 - u / 0.36) * Math.exp(-u * 1.65);
 }
@@ -76,20 +65,18 @@ function buildPageGeometry(): THREE.BoxGeometry {
 
 interface BookLeafSpec {
   front: { kind: 'front-cover' } | { kind: 'art'; art: BookArtwork } | { kind: 'colophon' };
-  back: { kind: 'back-cover' } | { kind: 'art'; art: BookArtwork } | { kind: 'colophon' };
+  back: { kind: 'art'; art: BookArtwork } | { kind: 'colophon' };
 }
 
 function buildLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
   const leaves: BookLeafSpec[] = [];
   if (artworks.length === 0) return leaves;
 
-  // Sheet 0: Front Hardcover | Artwork 01 (full-bleed inside left)
   leaves.push({
     front: { kind: 'front-cover' },
     back: { kind: 'art', art: artworks[0] },
   });
 
-  // Middle sheets pairing remaining artworks across right/left full-bleed spreads
   let i = 1;
   while (i < artworks.length) {
     const frontArt = artworks[i];
@@ -104,20 +91,52 @@ function buildLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
   return leaves;
 }
 
+interface PageRuntime {
+  index: number;
+  group: THREE.Group;
+  mesh: THREE.SkinnedMesh;
+  bones: THREE.Bone[];
+  turnedAt: number;
+  lastOpened: boolean;
+}
+
+interface InkArtTextureRef {
+  tex: THREE.CanvasTexture;
+  art: BookArtwork;
+  side: 'left' | 'right';
+}
+
+interface VolumeRuntime {
+  id: 'chromatic' | 'ink';
+  floatGroup: THREE.Group;
+  bookGroup: THREE.Group;
+  runtimes: PageRuntime[];
+  maxSpread: number;
+  delayedPage: number;
+  targetPage: number;
+  stepTimer: number | null;
+  inkArtRefs: InkArtTextureRef[];
+  edgeMat: THREE.MeshStandardMaterial;
+}
+
 export const ThreeBookShowcase: React.FC = () => {
   const [activeVolId, setActiveVolId] = useState<'chromatic' | 'ink'>('chromatic');
   const [inkInverted, setInkInverted] = useState(true);
-  const [page, setPage] = useState(0); // 0 = Cover, 1..leaves.length-1 = spreads
-  const [inspectIdx, setInspectIdx] = useState<number | null>(null);
-  const [bookSwitching, setBookSwitching] = useState(false);
+  const [pages, setPages] = useState<{ chromatic: number; ink: number }>({
+    chromatic: 0,
+    ink: 0,
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shouldMountGL, setShouldMountGL] = useState(false);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
-  const pageTargetRef = useRef(0);
+  const activeVolRef = useRef<'chromatic' | 'ink'>('chromatic');
+  const inkInvertedRef = useRef(true);
+  const volMapRef = useRef<Partial<Record<'chromatic' | 'ink', VolumeRuntime>>>({});
+  const triggerTextRef = useRef<HTMLSpanElement | null>(null);
+  const pagesRef = useRef<{ chromatic: number; ink: number }>({ chromatic: 0, ink: 0 });
 
-  // Defer WebGL initialization until user scrolls near #work-books -> ZERO intro lag!
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || shouldMountGL) return;
@@ -167,91 +186,88 @@ export const ThreeBookShowcase: React.FC = () => {
         id: 'ink',
         volLabel: 'VOLUME 02',
         title: 'Ink Portraits',
-        subtitle: 'Monochrome Editorial Bust Studies',
+        subtitle: 'Faces, Pets & Editorial Ink Studies',
         marqueeWords: [
           'Ink Portraits',
           'Monochrome',
-          'Editorial',
+          'Pets & Busts',
           'Line Art',
           'Contrast',
           'Archive',
         ],
         accentHex: '#c7ff3e',
         countLabel: `${ILLUSTRATIONS.length} PLATES`,
-        inverted: inkInverted,
+        inverted: true,
         artworks: ILLUSTRATIONS.map((item) => ({
           id: item.id,
           index: item.index,
           title: item.title,
-          tag: item.featured ? 'Featured Ink Bust' : 'Ink Bust',
+          tag: item.featured ? 'Featured Ink Study' : 'Ink Study',
           sizeLabel: '1:1 · 1024×1024',
           style: item.style,
           src: item.src,
         })),
       },
     ],
-    [inkInverted]
+    []
   );
 
   const vol = volumes.find((v) => v.id === activeVolId) ?? volumes[0];
-  const leaves = useMemo(() => buildLeaves(vol.artworks), [vol.artworks]);
-  const maxSpread = Math.max(0, leaves.length - 1); // No BACK cover stop!
+  const leavesByVol = useMemo(
+    () => ({
+      chromatic: buildLeaves(volumes[0].artworks),
+      ink: buildLeaves(volumes[1].artworks),
+    }),
+    [volumes]
+  );
+  const maxSpread = Math.max(0, leavesByVol[activeVolId].length - 1);
+  const currentPage = pages[activeVolId];
 
-  useEffect(() => {
-    pageTargetRef.current = page;
-  }, [page]);
-
-  const switchVolume = (id: 'chromatic' | 'ink') => {
-    if (id === activeVolId) return;
-    setBookSwitching(true);
-    setDrawerOpen(false);
-    window.setTimeout(() => {
-      setActiveVolId(id);
-      setPage(0);
-      pageTargetRef.current = 0;
-      setInspectIdx(null);
-      setBookSwitching(false);
-    }, 200);
+  const syncTriggerLabel = (volId: 'chromatic' | 'ink', p: number, maxP: number) => {
+    const node = triggerTextRef.current;
+    if (!node || activeVolRef.current !== volId) return;
+    node.textContent =
+      p === 0
+        ? 'COVER'
+        : `${String(p).padStart(2, '0')}/${String(maxP).padStart(2, '0')}`;
   };
 
-  // Active spread artwork chips for quick Inspect & Save
-  const visibleArtIndices = useMemo(() => {
-    if (page === 0) return [];
-    const leftLeaf = leaves[page - 1];
-    const rightLeaf = leaves[page];
-    const res: number[] = [];
-    if (leftLeaf?.back.kind === 'art') {
-      const id = leftLeaf.back.art.id;
-      const realIdx = vol.artworks.findIndex((a) => a.id === id);
-      if (realIdx >= 0) res.push(realIdx);
-    }
-    if (rightLeaf?.front.kind === 'art') {
-      const id = rightLeaf.front.art.id;
-      const realIdx = vol.artworks.findIndex((a) => a.id === id);
-      if (realIdx >= 0) res.push(realIdx);
-    }
-    return res;
-  }, [page, leaves, vol.artworks]);
+  // ZERO-LAG instant switch (toggles pre-built groups inside ONE persistent WebGL scene!)
+  const switchVolume = (id: 'chromatic' | 'ink') => {
+    if (id === activeVolRef.current) return;
+    activeVolRef.current = id;
+    setDrawerOpen(false);
+    setActiveVolId(id);
+    const ch = volMapRef.current.chromatic;
+    const ik = volMapRef.current.ink;
+    if (ch) ch.floatGroup.visible = id === 'chromatic';
+    if (ik) ik.floatGroup.visible = id === 'ink';
+    const rt = volMapRef.current[id];
+    if (rt) syncTriggerLabel(id, rt.delayedPage, rt.maxSpread);
+  };
 
-  // Lightbox keyboard navigation
+  const jumpToPage = (p: number) => {
+    const rt = volMapRef.current[activeVolRef.current];
+    if (rt) {
+      rt.targetPage = Math.max(0, Math.min(rt.maxSpread, p));
+    }
+    pagesRef.current[activeVolRef.current] = p;
+    setPages((prev) => ({ ...prev, [activeVolRef.current]: p }));
+    setDrawerOpen(false);
+  };
+
+  // Instant polarity repaint for Ink Portraits via cached HTMLImageElement (no renderer rebuild!)
   useEffect(() => {
-    if (inspectIdx === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setInspectIdx(null);
-      if (e.key === 'ArrowRight') {
-        setInspectIdx((i) => (i === null ? 0 : (i + 1) % vol.artworks.length));
-      }
-      if (e.key === 'ArrowLeft') {
-        setInspectIdx((i) =>
-          i === null ? 0 : (i - 1 + vol.artworks.length) % vol.artworks.length
-        );
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [inspectIdx, vol.artworks.length]);
+    inkInvertedRef.current = inkInverted;
+    const inkRt = volMapRef.current.ink;
+    if (!inkRt) return;
+    inkRt.edgeMat.color.set(inkInverted ? '#191a16' : '#e4dfd4');
+    inkRt.inkArtRefs.forEach((ref) => {
+      drawArtworkPageTexture(ref.tex, ref.art, ref.side, true, inkInverted);
+    });
+  }, [inkInverted]);
 
-  // Real Skeletal SkinnedMesh Three.js 3D Book Engine with Manual Cursor Page Grab & Drag
+  // ONE Persistent WebGL Scene hosting BOTH Artbooks -> ZERO 3-5s switch lag!
   useEffect(() => {
     if (!shouldMountGL) return;
     const container = canvasWrapRef.current;
@@ -298,8 +314,7 @@ export const ThreeBookShowcase: React.FC = () => {
     controls.target.set(0, 0, 0);
     controls.update();
 
-    const hemi = new THREE.HemisphereLight('#f4f2ea', '#121310', 0.58);
-    scene.add(hemi);
+    scene.add(new THREE.HemisphereLight('#f4f2ea', '#121310', 0.58));
 
     const keyLight = new THREE.DirectionalLight('#ffffff', 1.55);
     keyLight.position.set(2.2, 4.8, 3.8);
@@ -329,134 +344,152 @@ export const ThreeBookShowcase: React.FC = () => {
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const floatGroup = new THREE.Group();
-    floatGroup.rotation.x = -Math.PI / 22;
-    scene.add(floatGroup);
-
-    const bookGroup = new THREE.Group();
-    bookGroup.rotation.y = -Math.PI / 2;
-    floatGroup.add(bookGroup);
-
     const sharedGeo = buildPageGeometry();
     const coverRoughTex = createCoverRoughnessTexture();
-    const frontCoverTex = createFrontCoverTexture(vol);
-    const colophonLeftTex = createColophonTexture(vol, 'left');
-    const colophonRightTex = createColophonTexture(vol, 'right');
-
-    const whiteEdgeMat = new THREE.MeshStandardMaterial({
-      color: vol.id === 'ink' && inkInverted ? '#191a16' : '#e4dfd4',
-      roughness: 0.85,
-    });
     const spineEdgeMat = new THREE.MeshStandardMaterial({
       color: '#121410',
       roughness: 0.7,
     });
 
-    interface PageRuntime {
-      index: number;
-      group: THREE.Group;
-      mesh: THREE.SkinnedMesh;
-      bones: THREE.Bone[];
-      turnedAt: number;
-      lastOpened: boolean;
-    }
+    const disposableTextures: THREE.Texture[] = [coverRoughTex];
+    const disposableMaterials: THREE.Material[] = [spineEdgeMat];
 
-    const runtimes: PageRuntime[] = [];
-    const disposableTextures: THREE.Texture[] = [
-      coverRoughTex,
-      frontCoverTex,
-      colophonLeftTex,
-      colophonRightTex,
-    ];
-    const disposableMaterials: THREE.Material[] = [whiteEdgeMat, spineEdgeMat];
+    const buildVolumeRuntime = (cfg: BookVolumeConfig): VolumeRuntime => {
+      const floatGroup = new THREE.Group();
+      floatGroup.rotation.x = -Math.PI / 22;
+      floatGroup.visible = cfg.id === activeVolRef.current;
+      scene.add(floatGroup);
 
-    leaves.forEach((leaf, idx) => {
-      const leafGroup = new THREE.Group();
-      leafGroup.userData = { pageIndex: idx };
+      const bookGroup = new THREE.Group();
+      bookGroup.rotation.y = -Math.PI / 2;
+      floatGroup.add(bookGroup);
 
-      const bones: THREE.Bone[] = [];
-      for (let b = 0; b <= PAGE_SEGMENTS; b++) {
-        const bone = new THREE.Bone();
-        bones.push(bone);
-        bone.position.x = b === 0 ? 0 : SEGMENT_WIDTH;
-        if (b > 0) bones[b - 1].add(bone);
-      }
-      const skeleton = new THREE.Skeleton(bones);
+      const volLeaves = leavesByVol[cfg.id];
+      const frontCoverTex = createFrontCoverTexture(cfg);
+      const colophonLeftTex = createColophonTexture(cfg, 'left');
+      const colophonRightTex = createColophonTexture(cfg, 'right');
+      disposableTextures.push(frontCoverTex, colophonLeftTex, colophonRightTex);
 
-      const isFrontCover = leaf.front.kind === 'front-cover';
-      const isBackCover = leaf.back.kind === 'back-cover';
-
-      let frontMap: THREE.Texture;
-      if (leaf.front.kind === 'front-cover') {
-        frontMap = frontCoverTex;
-      } else if (leaf.front.kind === 'colophon') {
-        frontMap = colophonRightTex;
-      } else {
-        frontMap = createBlankPageCanvasTexture(
-          leaf.front.art,
-          'right',
-          vol.id === 'ink',
-          !!vol.inverted
-        );
-        disposableTextures.push(frontMap);
-      }
-
-      let backMap: THREE.Texture;
-      if (leaf.back.kind === 'back-cover') {
-        backMap = colophonLeftTex;
-      } else if (leaf.back.kind === 'colophon') {
-        backMap = colophonLeftTex;
-      } else {
-        backMap = createBlankPageCanvasTexture(
-          leaf.back.art,
-          'left',
-          vol.id === 'ink',
-          !!vol.inverted
-        );
-        disposableTextures.push(backMap);
-      }
-
-      const frontMat = new THREE.MeshStandardMaterial({
-        map: frontMap,
-        roughness: isFrontCover ? 0.85 : 0.78,
-        roughnessMap: isFrontCover ? coverRoughTex : null,
-        metalness: isFrontCover ? 0.12 : 0.0,
+      const edgeMat = new THREE.MeshStandardMaterial({
+        color: cfg.id === 'ink' && inkInvertedRef.current ? '#191a16' : '#e4dfd4',
+        roughness: 0.85,
       });
-      const backMat = new THREE.MeshStandardMaterial({
-        map: backMap,
-        roughness: isBackCover ? 0.85 : 0.78,
-        roughnessMap: isBackCover ? coverRoughTex : null,
-        metalness: isBackCover ? 0.12 : 0.0,
+      disposableMaterials.push(edgeMat);
+
+      const runtimes: PageRuntime[] = [];
+      const inkArtRefs: InkArtTextureRef[] = [];
+
+      volLeaves.forEach((leaf, idx) => {
+        const leafGroup = new THREE.Group();
+        leafGroup.userData = { pageIndex: idx };
+
+        const bones: THREE.Bone[] = [];
+        for (let b = 0; b <= PAGE_SEGMENTS; b++) {
+          const bone = new THREE.Bone();
+          bones.push(bone);
+          bone.position.x = b === 0 ? 0 : SEGMENT_WIDTH;
+          if (b > 0) bones[b - 1].add(bone);
+        }
+        const skeleton = new THREE.Skeleton(bones);
+
+        const isFrontCover = leaf.front.kind === 'front-cover';
+
+        let frontMap: THREE.Texture;
+        if (leaf.front.kind === 'front-cover') {
+          frontMap = frontCoverTex;
+        } else if (leaf.front.kind === 'colophon') {
+          frontMap = colophonRightTex;
+        } else {
+          const tex = createBlankPageCanvasTexture(
+            leaf.front.art,
+            'right',
+            cfg.id === 'ink',
+            cfg.id === 'ink' ? inkInvertedRef.current : false
+          );
+          disposableTextures.push(tex);
+          if (cfg.id === 'ink') {
+            inkArtRefs.push({ tex, art: leaf.front.art, side: 'right' });
+          }
+          frontMap = tex;
+        }
+
+        let backMap: THREE.Texture;
+        if (leaf.back.kind === 'colophon') {
+          backMap = colophonLeftTex;
+        } else {
+          const tex = createBlankPageCanvasTexture(
+            leaf.back.art,
+            'left',
+            cfg.id === 'ink',
+            cfg.id === 'ink' ? inkInvertedRef.current : false
+          );
+          disposableTextures.push(tex);
+          if (cfg.id === 'ink') {
+            inkArtRefs.push({ tex, art: leaf.back.art, side: 'left' });
+          }
+          backMap = tex;
+        }
+
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontMap,
+          roughness: isFrontCover ? 0.85 : 0.78,
+          roughnessMap: isFrontCover ? coverRoughTex : null,
+          metalness: isFrontCover ? 0.12 : 0.0,
+        });
+        const backMat = new THREE.MeshStandardMaterial({
+          map: backMap,
+          roughness: 0.78,
+          metalness: 0.0,
+        });
+        disposableMaterials.push(frontMat, backMat);
+
+        const mesh = new THREE.SkinnedMesh(sharedGeo, [
+          edgeMat,
+          spineEdgeMat,
+          edgeMat,
+          edgeMat,
+          frontMat,
+          backMat,
+        ]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        mesh.userData = { pageIndex: idx };
+        mesh.add(bones[0]);
+        mesh.bind(skeleton);
+
+        leafGroup.add(mesh);
+        bookGroup.add(leafGroup);
+
+        runtimes.push({
+          index: idx,
+          group: leafGroup,
+          mesh,
+          bones,
+          turnedAt: 0,
+          lastOpened: false,
+        });
       });
-      disposableMaterials.push(frontMat, backMat);
 
-      const mesh = new THREE.SkinnedMesh(sharedGeo, [
-        whiteEdgeMat,
-        spineEdgeMat,
-        whiteEdgeMat,
-        whiteEdgeMat,
-        frontMat,
-        backMat,
-      ]);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      mesh.userData = { pageIndex: idx };
-      mesh.add(bones[0]);
-      mesh.bind(skeleton);
+      const initialPage = pagesRef.current[cfg.id];
+      return {
+        id: cfg.id,
+        floatGroup,
+        bookGroup,
+        runtimes,
+        maxSpread: Math.max(0, volLeaves.length - 1),
+        delayedPage: initialPage,
+        targetPage: initialPage,
+        stepTimer: null,
+        inkArtRefs,
+        edgeMat,
+      };
+    };
 
-      leafGroup.add(mesh);
-      bookGroup.add(leafGroup);
-
-      runtimes.push({
-        index: idx,
-        group: leafGroup,
-        mesh,
-        bones,
-        turnedAt: 0,
-        lastOpened: false,
-      });
-    });
+    // Build BOTH volumes right into the persistent scene -> 0ms switch lag forever!
+    const chromaticVol = buildVolumeRuntime(volumes[0]);
+    const inkVol = buildVolumeRuntime(volumes[1]);
+    volMapRef.current = { chromatic: chromaticVol, ink: inkVol };
 
     const resize = () => {
       const w = Math.max(1, container.clientWidth);
@@ -470,21 +503,25 @@ export const ThreeBookShowcase: React.FC = () => {
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
-    // Interactive Manual Page Grab & Drag Turning + Empty-Space 360° Orbit!
+    // Interactive Manual Page Grab & Drag Turning + Close from Last Spread!
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const dragState: {
       active: boolean;
+      volId: 'chromatic' | 'ink';
       leafIdx: number;
+      closingBook: boolean;
       startX: number;
       startY: number;
       openedAtStart: boolean;
-      progress: number; // 0 = closed (right), 1 = opened (left)
+      progress: number;
       moved: boolean;
       pointerId: number;
     } = {
       active: false,
+      volId: 'chromatic',
       leafIdx: -1,
+      closingBook: false,
       startX: 0,
       startY: 0,
       openedAtStart: false,
@@ -495,34 +532,72 @@ export const ThreeBookShowcase: React.FC = () => {
 
     const domEl = renderer.domElement;
 
-    const getHitLeaf = (clientX: number, clientY: number): number => {
+    const getHitLeaf = (v: VolumeRuntime, clientX: number, clientY: number): number => {
       const rect = domEl.getBoundingClientRect();
       ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
       const hits = raycaster.intersectObjects(
-        runtimes.map((r) => r.mesh),
+        v.runtimes.map((r) => r.mesh),
         false
       );
       if (hits.length === 0) return -1;
       return hits[0].object.userData.pageIndex as number;
     };
 
+    const scheduleStep = (v: VolumeRuntime) => {
+      if (v.stepTimer !== null || (dragState.active && dragState.volId === v.id)) return;
+      if (v.delayedPage === v.targetPage) return;
+      const diff = Math.abs(v.targetPage - v.delayedPage);
+      const delay = diff > 3 ? 52 : diff > 1 ? 75 : 135;
+      v.stepTimer = window.setTimeout(() => {
+        v.stepTimer = null;
+        if (v.delayedPage < v.targetPage) v.delayedPage += 1;
+        else if (v.delayedPage > v.targetPage) v.delayedPage -= 1;
+        syncTriggerLabel(v.id, v.delayedPage, v.maxSpread);
+        scheduleStep(v);
+      }, delay);
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      const hitIdx = getHitLeaf(e.clientX, e.clientY);
-      if (hitIdx < 0) return; // empty background -> OrbitControls handles 360° rotation!
+      const v = volMapRef.current[activeVolRef.current];
+      if (!v) return;
+      const hitIdx = getHitLeaf(v, e.clientX, e.clientY);
+      if (hitIdx < 0) return;
 
-      // Determine top grabbable leaf on the clicked side so dragging feels natural
-      const cur = pageTargetRef.current;
+      const cur = v.targetPage;
       const isLeftSide = cur > hitIdx;
-      const grabIdx = isLeftSide ? Math.max(0, cur - 1) : Math.min(maxSpread - 1, cur);
-      if (grabIdx < 0 || grabIdx >= leaves.length) return;
-      // Don't allow turning past final artwork spread
-      if (!isLeftSide && cur >= maxSpread) return;
+
+      // On the VERY LAST spread, clicking/dragging the RIGHT page closes the book cleanly to Cover (0)!
+      if (!isLeftSide && cur >= v.maxSpread) {
+        dragState.active = true;
+        dragState.volId = v.id;
+        dragState.leafIdx = v.maxSpread;
+        dragState.closingBook = true;
+        dragState.startX = e.clientX;
+        dragState.startY = e.clientY;
+        dragState.openedAtStart = false;
+        dragState.progress = 0;
+        dragState.moved = false;
+        dragState.pointerId = e.pointerId;
+        controls.enabled = false;
+        domEl.style.cursor = 'grabbing';
+        try {
+          domEl.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      const grabIdx = isLeftSide ? Math.max(0, cur - 1) : Math.min(v.maxSpread - 1, cur);
+      if (grabIdx < 0 || grabIdx >= v.runtimes.length) return;
 
       dragState.active = true;
+      dragState.volId = v.id;
       dragState.leafIdx = grabIdx;
+      dragState.closingBook = false;
       dragState.startX = e.clientX;
       dragState.startY = e.clientY;
       dragState.openedAtStart = isLeftSide;
@@ -535,17 +610,16 @@ export const ThreeBookShowcase: React.FC = () => {
       try {
         domEl.setPointerCapture(e.pointerId);
       } catch {
-        // ignore if unsupported
+        // ignore
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      const v = volMapRef.current[activeVolRef.current];
+      if (!v) return;
       if (!dragState.active || e.pointerId !== dragState.pointerId) {
-        // Subtle hover cursor affordance
-        if (!dragState.active) {
-          const hit = getHitLeaf(e.clientX, e.clientY);
-          domEl.style.cursor = hit >= 0 ? 'grab' : 'move';
-        }
+        const hit = getHitLeaf(v, e.clientX, e.clientY);
+        domEl.style.cursor = hit >= 0 ? 'grab' : 'move';
         return;
       }
 
@@ -553,38 +627,22 @@ export const ThreeBookShowcase: React.FC = () => {
       const dy = e.clientY - dragState.startY;
       if (Math.hypot(dx, dy) > 5) dragState.moved = true;
 
-      // Map horizontal drag smoothly onto [0..1] page flip progress!
       const dragSpan = Math.min(320, Math.max(170, container.clientWidth * 0.28));
       if (!dragState.openedAtStart) {
-        // Dragging right-to-left turns closed page open (0 -> 1)
         dragState.progress = Math.max(0, Math.min(1, -dx / dragSpan));
       } else {
-        // Dragging left-to-right turns open page back closed (1 -> 0)
         dragState.progress = Math.max(0, Math.min(1, 1 - dx / dragSpan));
       }
     };
 
-    let delayedPage = pageTargetRef.current;
-    let stepTimer: number | null = null;
-    const scheduleStep = () => {
-      if (stepTimer !== null || dragState.active) return;
-      const target = pageTargetRef.current;
-      if (delayedPage === target) return;
-      const delay = Math.abs(target - delayedPage) > 2 ? 70 : 145;
-      stepTimer = window.setTimeout(() => {
-        stepTimer = null;
-        if (delayedPage < pageTargetRef.current) delayedPage += 1;
-        else if (delayedPage > pageTargetRef.current) delayedPage -= 1;
-        scheduleStep();
-      }, delay);
-    };
-
     const onPointerUp = (e: PointerEvent) => {
       if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+      const v = volMapRef.current[dragState.volId];
 
-      const { leafIdx, openedAtStart, progress, moved } = dragState;
+      const { leafIdx, openedAtStart, progress, moved, closingBook } = dragState;
       dragState.active = false;
       dragState.leafIdx = -1;
+      dragState.closingBook = false;
       controls.enabled = true;
       domEl.style.cursor = 'grab';
       try {
@@ -592,24 +650,35 @@ export const ThreeBookShowcase: React.FC = () => {
       } catch {
         // ignore
       }
+      if (!v) return;
 
-      let nextStop = pageTargetRef.current;
+      // Smoothly fan-close book back to COVER (0) when interacting with final right page
+      if (closingBook) {
+        if (!moved || progress > 0.28) {
+          v.targetPage = 0;
+          pagesRef.current[v.id] = 0;
+          setPages((prev) => ({ ...prev, [v.id]: 0 }));
+          scheduleStep(v);
+        }
+        return;
+      }
+
+      let nextStop = v.targetPage;
       if (!moved) {
-        // Quick click toggles the grabbed page cleanly
-        nextStop = openedAtStart ? leafIdx : Math.min(maxSpread, leafIdx + 1);
+        nextStop = openedAtStart ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
       } else if (!openedAtStart) {
-        // Commit forward if dragged past 36% across spine
-        nextStop = progress > 0.36 ? Math.min(maxSpread, leafIdx + 1) : leafIdx;
+        nextStop = progress > 0.36 ? Math.min(v.maxSpread, leafIdx + 1) : leafIdx;
       } else {
-        // Commit backward if dragged past 36% back toward right
-        nextStop = progress < 0.64 ? leafIdx : Math.min(maxSpread, leafIdx + 1);
+        nextStop = progress < 0.64 ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
       }
-      pageTargetRef.current = nextStop;
-      // Immediately advance delayedPage for single-leaf drags so there is ZERO snap-back stutter
-      if (Math.abs(nextStop - delayedPage) === 1) {
-        delayedPage = nextStop;
+      v.targetPage = nextStop;
+      if (Math.abs(nextStop - v.delayedPage) === 1) {
+        v.delayedPage = nextStop;
       }
-      setPage(nextStop);
+      pagesRef.current[v.id] = nextStop;
+      syncTriggerLabel(v.id, v.delayedPage, v.maxSpread);
+      setPages((prev) => ({ ...prev, [v.id]: nextStop }));
+      scheduleStep(v);
     };
 
     domEl.addEventListener('pointerdown', onPointerDown);
@@ -628,28 +697,30 @@ export const ThreeBookShowcase: React.FC = () => {
       lastTime = now;
       const elapsed = (now - startTime) * 0.001;
 
-      scheduleStep();
+      const v = volMapRef.current[activeVolRef.current];
+      if (!v) return;
+
+      scheduleStep(v);
       controls.update();
 
+      const isDraggingThis = dragState.active && dragState.volId === v.id;
       const isClosedFront =
-        delayedPage === 0 && (!dragState.active || dragState.progress < 0.15);
+        v.delayedPage === 0 && (!isDraggingThis || dragState.progress < 0.15);
       const targetFloatX = isClosedFront ? -PAGE_WIDTH * 0.48 : 0.0;
-      floatGroup.position.y = Math.sin(elapsed * 1.15) * 0.036 + 0.03;
-      floatGroup.position.x = damp(floatGroup.position.x, targetFloatX, 5.2, dt);
+      v.floatGroup.position.y = Math.sin(elapsed * 1.15) * 0.036 + 0.03;
+      v.floatGroup.position.x = damp(v.floatGroup.position.x, targetFloatX, 5.2, dt);
 
-      runtimes.forEach((rt) => {
-        const isDragged = dragState.active && dragState.leafIdx === rt.index;
-        const opened = delayedPage > rt.index;
-        const bookClosed = delayedPage === 0 && !dragState.active;
+      v.runtimes.forEach((rt) => {
+        const isDragged =
+          isDraggingThis && !dragState.closingBook && dragState.leafIdx === rt.index;
+        const opened = v.delayedPage > rt.index;
+        const bookClosed = v.delayedPage === 0 && !isDraggingThis;
 
         if (!isDragged && rt.lastOpened !== opened) {
           rt.turnedAt = now;
           rt.lastOpened = opened;
         }
 
-        // Exact non-intersecting resting fan angle:
-        // top right = +90° (deeper right sheets fan backward into -Z)
-        // top left  = -90° (deeper left sheets fan backward into -Z)
         let turningTime = 0;
         let targetRotation = opened ? -Math.PI / 2 : Math.PI / 2;
 
@@ -661,16 +732,14 @@ export const ThreeBookShowcase: React.FC = () => {
           turningTime = rt.turnedAt > 0 ? Math.sin(turnFrac * Math.PI) : 0;
           if (!bookClosed) {
             if (!opened) {
-              targetRotation += (rt.index - delayedPage) * 0.0045;
+              targetRotation += (rt.index - v.delayedPage) * 0.0045;
             } else {
-              targetRotation -= Math.max(0, delayedPage - 1 - rt.index) * 0.0045;
+              targetRotation -= Math.max(0, v.delayedPage - 1 - rt.index) * 0.0045;
             }
           }
         }
 
-        // Signed world-+Z lift: sin(curRot) flips sign across 0° so the turning leaf
-        // ALWAYS lifts toward the camera OVER both the right stack AND left stack (never merges!)
-        const baseZ = -rt.index * PAGE_DEPTH + delayedPage * PAGE_DEPTH;
+        const baseZ = -rt.index * PAGE_DEPTH + v.delayedPage * PAGE_DEPTH;
         const curRot = rt.group.rotation.y;
         const liftZ = Math.sin(curRot) * turningTime * 0.048;
         const targetZ = baseZ + liftZ;
@@ -684,13 +753,11 @@ export const ThreeBookShowcase: React.FC = () => {
         );
         rt.mesh.renderOrder = isDragged ? 60 : turningTime > 0.05 ? 40 + rt.index : rt.index;
 
-        // Smooth parallel gull-wing arch (ALL resting sheets share identical curve -> ZERO clipping!)
         const bones = rt.bones;
         const openSign = Math.max(-1, Math.min(1, targetRotation / (Math.PI / 2)));
         const archScale = bookClosed && !isDragged ? 0 : Math.max(0, 1 - turningTime * 0.85);
         const turnSign = Math.sign(targetRotation || 1);
 
-        // Hinge root (i === 0) rotates rt.group
         rt.group.rotation.y = damp(
           rt.group.rotation.y,
           targetRotation,
@@ -698,7 +765,6 @@ export const ThreeBookShowcase: React.FC = () => {
           dt
         );
 
-        // Child bones (i = 1..PAGE_SEGMENTS) apply small bounded delta angles (~14° arch, ~17° turn flex)
         for (let i = 1; i < bones.length; i++) {
           const u = i / PAGE_SEGMENTS;
           const prevU = (i - 1) / PAGE_SEGMENTS;
@@ -735,7 +801,10 @@ export const ThreeBookShowcase: React.FC = () => {
 
     return () => {
       cancelAnimationFrame(raf);
-      if (stepTimer !== null) window.clearTimeout(stepTimer);
+      [chromaticVol, inkVol].forEach((v) => {
+        if (v.stepTimer !== null) window.clearTimeout(v.stepTimer);
+      });
+      volMapRef.current = {};
       ro.disconnect();
       domEl.removeEventListener('pointerdown', onPointerDown);
       domEl.removeEventListener('pointermove', onPointerMove);
@@ -751,9 +820,7 @@ export const ThreeBookShowcase: React.FC = () => {
       pmrem.dispose();
       renderer.dispose();
     };
-  }, [shouldMountGL, vol, leaves, inkInverted, maxSpread]);
-
-  const lbArt = inspectIdx !== null ? vol.artworks[inspectIdx] : null;
+  }, [shouldMountGL, volumes, leavesByVol]);
 
   return (
     <section
@@ -762,7 +829,7 @@ export const ThreeBookShowcase: React.FC = () => {
       className="book-sec"
       aria-label="Interactive 3D Artbooks — Chromatic Editions and Ink Portraits"
     >
-      {/* Header + 2-Book Switcher */}
+      {/* Clean Header + Instant 2-Book Switcher (no extra hint lines!) */}
       <div className="wrap book-head">
         <div>
           <div className="sec-eyebrow" style={{ marginBottom: 10 }}>
@@ -773,10 +840,6 @@ export const ThreeBookShowcase: React.FC = () => {
             {vol.title}
             <span>.</span>
           </h3>
-          <p className="book-sub">
-            Hold &amp; drag any page to turn it by hand, click to flip, or drag the background
-            to orbit 360°.
-          </p>
         </div>
 
         <div className="book-head-actions">
@@ -826,8 +889,8 @@ export const ThreeBookShowcase: React.FC = () => {
         </div>
       </div>
 
-      {/* Seamless Borderless Full-Bleed 3D Book Stage + Right-Side Hover Pill Drawer */}
-      <div className={`book-stage ${bookSwitching ? 'switching' : ''}`}>
+      {/* Seamless Clean Full-Bleed 3D Book Stage (zero hints, zero bottom bars!) */}
+      <div className="book-stage">
         <div className="book-marquee" aria-hidden="true">
           <div className="book-marquee-track">
             {[...vol.marqueeWords, ...vol.marqueeWords].map((word, idx) => (
@@ -847,7 +910,7 @@ export const ThreeBookShowcase: React.FC = () => {
           aria-label={`${vol.title} interactive 3D book`}
         />
 
-        {/* Right-Side Floating Pill Drawer — Hover (or click) to reveal page numbers! */}
+        {/* Compact Bouncy Right-Side Floating Pill Drawer */}
         <aside
           className={`book-side-drawer ${drawerOpen ? 'open' : ''}`}
           onMouseEnter={() => setDrawerOpen(true)}
@@ -861,9 +924,11 @@ export const ThreeBookShowcase: React.FC = () => {
             aria-expanded={drawerOpen}
             aria-label="Show page numbers"
           >
-            <FileText size={14} aria-hidden="true" />
-            <span className="mono">
-              {page === 0 ? 'COVER' : `${String(page).padStart(2, '0')}/${String(maxSpread).padStart(2, '0')}`}
+            <FileText size={11} aria-hidden="true" />
+            <span ref={triggerTextRef} className="mono">
+              {currentPage === 0
+                ? 'COVER'
+                : `${String(currentPage).padStart(2, '0')}/${String(maxSpread).padStart(2, '0')}`}
             </span>
           </button>
 
@@ -871,12 +936,9 @@ export const ThreeBookShowcase: React.FC = () => {
             <button
               type="button"
               role="tab"
-              aria-selected={page === 0}
-              className={`book-side-num ${page === 0 ? 'active' : ''}`}
-              onClick={() => {
-                setPage(0);
-                setDrawerOpen(false);
-              }}
+              aria-selected={currentPage === 0}
+              className={`book-side-num ${currentPage === 0 ? 'active' : ''}`}
+              onClick={() => jumpToPage(0)}
             >
               Cover
             </button>
@@ -887,12 +949,9 @@ export const ThreeBookShowcase: React.FC = () => {
                   key={p}
                   type="button"
                   role="tab"
-                  aria-selected={page === p}
-                  className={`book-side-num ${page === p ? 'active' : ''}`}
-                  onClick={() => {
-                    setPage(p);
-                    setDrawerOpen(false);
-                  }}
+                  aria-selected={currentPage === p}
+                  className={`book-side-num ${currentPage === p ? 'active' : ''}`}
+                  onClick={() => jumpToPage(p)}
                 >
                   {String(p).padStart(2, '0')}
                 </button>
@@ -900,131 +959,7 @@ export const ThreeBookShowcase: React.FC = () => {
             })}
           </div>
         </aside>
-
-        <span className="book-hint mono" aria-hidden="true">
-          Hold &amp; drag page to turn · Drag background to orbit
-        </span>
       </div>
-
-      {/* Minimal Active Spread Inspector / Save Chips (bottom page numbers & Back cover removed!) */}
-      {visibleArtIndices.length > 0 && (
-        <div className="wrap book-controls">
-          <div className="book-spread-bar">
-            {visibleArtIndices.map((artIdx) => {
-              const art = vol.artworks[artIdx];
-              return (
-                <div key={art.id} className="book-plate-chip">
-                  <div className="book-plate-meta">
-                    <span className="mono book-plate-idx">{art.index}</span>
-                    <strong>{art.title}</strong>
-                    <span className="mono book-plate-size">{art.sizeLabel}</span>
-                  </div>
-                  <div className="book-plate-acts">
-                    <button
-                      type="button"
-                      className="book-mini-btn"
-                      onClick={() => setInspectIdx(artIdx)}
-                      aria-label={`Inspect ${art.title}`}
-                    >
-                      <Expand size={13} aria-hidden="true" />
-                      <span>Inspect</span>
-                    </button>
-                    <a
-                      href={art.src}
-                      download={`${art.id}.jpg`}
-                      className="book-mini-btn dl"
-                      aria-label={`Download ${art.title}`}
-                    >
-                      <Download size={13} aria-hidden="true" />
-                      <span>Save</span>
-                    </a>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Full-Screen Inspection Lightbox */}
-      {lbArt && inspectIdx !== null && (
-        <div
-          className="illu-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={lbArt.title}
-          onClick={() => setInspectIdx(null)}
-        >
-          <div className="illu-lb-panel tg-lb-panel" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="illu-lb-close"
-              onClick={() => setInspectIdx(null)}
-              aria-label="Close lightbox"
-            >
-              <X size={20} />
-            </button>
-
-            <div
-              className={`tg-lb-frame ${
-                vol.id === 'ink' ? (inkInverted ? 'inverted' : 'paper') : ''
-              }`}
-            >
-              <img src={lbArt.src} alt={lbArt.title} />
-            </div>
-
-            <div className="illu-lb-foot">
-              <div>
-                <span className="mono illu-lb-count">
-                  {lbArt.index} / {String(vol.artworks.length).padStart(2, '0')} · {lbArt.tag} ·{' '}
-                  {lbArt.sizeLabel}
-                </span>
-                <h4 className="illu-lb-title">{lbArt.title}</h4>
-                <p className="illu-lb-style">{lbArt.style}</p>
-                {lbArt.palette && (
-                  <div className="chro-lb-palette">
-                    {lbArt.palette.map((hex) => (
-                      <span key={hex} className="chro-lb-chip">
-                        <i style={{ background: hex }} />
-                        <em className="mono">{hex}</em>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="illu-lb-nav">
-                <a
-                  href={lbArt.src}
-                  download={`${lbArt.id}.jpg`}
-                  className="illu-lb-btn"
-                  aria-label="Download artwork"
-                >
-                  <Download size={17} />
-                </a>
-                <button
-                  type="button"
-                  className="illu-lb-btn"
-                  onClick={() =>
-                    setInspectIdx((inspectIdx - 1 + vol.artworks.length) % vol.artworks.length)
-                  }
-                  aria-label="Previous artwork"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button
-                  type="button"
-                  className="illu-lb-btn"
-                  onClick={() => setInspectIdx((inspectIdx + 1) % vol.artworks.length)}
-                  aria-label="Next artwork"
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 };

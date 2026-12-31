@@ -27,6 +27,24 @@ export interface BookVolumeConfig {
 const TW = 1024;
 const TH = 1368;
 
+// Shared image cache so toggling Chalk on Obsidian / Ink on Paper repaints instantly (<20ms)
+const imgCache = new Map<string, HTMLImageElement>();
+
+function loadCachedImage(src: string, onLoad: (img: HTMLImageElement) => void) {
+  const existing = imgCache.get(src);
+  if (existing && existing.complete && existing.naturalWidth > 0) {
+    onLoad(existing);
+    return;
+  }
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    imgCache.set(src, img);
+    onLoad(img);
+  };
+  img.src = src;
+}
+
 function makeCanvas() {
   const c = document.createElement('canvas');
   c.width = TW;
@@ -49,11 +67,9 @@ function toTexture(canvas: HTMLCanvasElement, isColor = true) {
  */
 export function createCoverRoughnessTexture(): THREE.CanvasTexture {
   const { c, ctx } = makeCanvas();
-  // Base matte linen cover (#c4c4c4 ≈ roughness 0.77)
   ctx.fillStyle = '#c4c4c4';
   ctx.fillRect(0, 0, TW, TH);
 
-  // Subtle repeating diagonal glossy pattern
   ctx.save();
   ctx.fillStyle = '#888888';
   ctx.font = '700 28px "IBM Plex Mono", monospace';
@@ -65,7 +81,6 @@ export function createCoverRoughnessTexture(): THREE.CanvasTexture {
   }
   ctx.restore();
 
-  // Subtle embossed hairline border only (no bright grey rectangle over title!)
   ctx.strokeStyle = '#4f4f4f';
   ctx.lineWidth = 6;
   ctx.strokeRect(56, 56, TW - 112, TH - 112);
@@ -79,7 +94,6 @@ export function createCoverRoughnessTexture(): THREE.CanvasTexture {
 export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasTexture {
   const { c, ctx } = makeCanvas();
 
-  // Deep velvety matte obsidian linen backdrop
   const grad = ctx.createLinearGradient(0, 0, TW, TH);
   grad.addColorStop(0, '#131511');
   grad.addColorStop(0.55, '#0c0d0a');
@@ -87,7 +101,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, TW, TH);
 
-  // Repeating subtle micro-pattern matching Wawa Sensei cover depth
   ctx.save();
   ctx.fillStyle = 'rgba(242, 240, 232, 0.045)';
   ctx.font = '700 28px "IBM Plex Mono", monospace';
@@ -98,12 +111,10 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
   }
   ctx.restore();
 
-  // Outer lime foil hairline frame
   ctx.strokeStyle = 'rgba(199, 255, 62, 0.55)';
   ctx.lineWidth = 4;
   ctx.strokeRect(56, 56, TW - 112, TH - 112);
 
-  // Subtle corner ticks
   ctx.strokeStyle = vol.accentHex;
   ctx.lineWidth = 6;
   const t = 34;
@@ -120,7 +131,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
     ctx.stroke();
   });
 
-  // Top Volume Label
   ctx.fillStyle = vol.accentHex;
   ctx.font = '500 28px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
@@ -130,7 +140,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
   ctx.textAlign = 'right';
   ctx.fillText(vol.countLabel, TW - 108, 152);
 
-  // Horizontal rule
   ctx.strokeStyle = 'rgba(242, 240, 232, 0.16)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -138,7 +147,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
   ctx.lineTo(TW - 108, 186);
   ctx.stroke();
 
-  // Huge bold embossed cover title
   const words = vol.title.toUpperCase().split(' ');
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f4f2ea';
@@ -150,12 +158,10 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
     y += 116;
   });
 
-  // Subtitle
   ctx.fillStyle = 'rgba(242, 240, 232, 0.68)';
   ctx.font = '500 32px "General Sans", sans-serif';
   ctx.fillText(vol.subtitle, 108, y + 18);
 
-  // Geometric foil accent bar & mini edition dots
   const dotColors =
     vol.id === 'chromatic'
       ? ['#E91E7C', '#2FA4A9', '#F0B429', '#C7FF3E']
@@ -167,7 +173,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
     ctx.fill();
   });
 
-  // Bottom Spine / Author credit
   ctx.strokeStyle = 'rgba(242, 240, 232, 0.16)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -185,7 +190,6 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
   ctx.textAlign = 'right';
   ctx.fillText('EDITION · 2026', TW - 108, TH - 134);
 
-  // Subtle spine shadow edge on left side
   const spGrad = ctx.createLinearGradient(0, 0, 56, 0);
   spGrad.addColorStop(0, 'rgba(0,0,0,0.62)');
   spGrad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -196,57 +200,7 @@ export function createFrontCoverTexture(vol: BookVolumeConfig): THREE.CanvasText
 }
 
 /**
- * Editorial Back Hardcover Texture
- */
-export function createBackCoverTexture(vol: BookVolumeConfig): THREE.CanvasTexture {
-  const { c, ctx } = makeCanvas();
-  const grad = ctx.createLinearGradient(0, 0, TW, TH);
-  grad.addColorStop(0, '#11120f');
-  grad.addColorStop(1, '#191b17');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, TW, TH);
-
-  ctx.strokeStyle = 'rgba(199, 255, 62, 0.42)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(56, 56, TW - 112, TH - 112);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = vol.accentHex;
-  ctx.font = '500 26px "IBM Plex Mono", monospace';
-  ctx.fillText('RAMCHANDU.DESIGN', TW / 2, 540);
-
-  ctx.fillStyle = '#f4f2ea';
-  ctx.font = '800 58px "Montserrat", "General Sans", sans-serif';
-  ctx.fillText(vol.title.toUpperCase(), TW / 2, 620);
-
-  ctx.fillStyle = 'rgba(242, 240, 232, 0.56)';
-  ctx.font = '400 26px "General Sans", sans-serif';
-  ctx.fillText('Curated UI/UX & Visual Design Archive', TW / 2, 678);
-
-  // Subtle decorative barcode / edition mark
-  ctx.fillStyle = 'rgba(242, 240, 232, 0.8)';
-  const bx = TW / 2 - 120;
-  const by = TH - 235;
-  for (let i = 0; i < 30; i++) {
-    const bw = i % 3 === 0 ? 5 : i % 2 === 0 ? 3 : 2;
-    ctx.fillRect(bx + i * 8, by, bw, 56);
-  }
-  ctx.fillStyle = 'rgba(242, 240, 232, 0.48)';
-  ctx.font = '500 20px "IBM Plex Mono", monospace';
-  ctx.fillText(`${vol.volLabel} · TRICHY, INDIA · 2026`, TW / 2, TH - 148);
-
-  // Spine crease shading on right edge (since back cover hinges on right)
-  const spGrad = ctx.createLinearGradient(TW - 56, 0, TW, 0);
-  spGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  spGrad.addColorStop(1, 'rgba(0,0,0,0.62)');
-  ctx.fillStyle = spGrad;
-  ctx.fillRect(TW - 56, 0, 56, TH);
-
-  return toTexture(c, true);
-}
-
-/**
- * Inside Endpaper / Colophon Page Texture
+ * Inside Endpaper / Colophon Page Texture (only used when artwork count is even)
  */
 export function createColophonTexture(
   vol: BookVolumeConfig,
@@ -263,22 +217,20 @@ export function createColophonTexture(
   ctx.textAlign = 'center';
   ctx.fillStyle = vol.accentHex;
   ctx.font = '500 24px "IBM Plex Mono", monospace';
-  ctx.fillText(vol.volLabel, TW / 2, 480);
+  ctx.fillText(vol.volLabel, TW / 2, 500);
 
   ctx.fillStyle = '#f4f2ea';
   ctx.font = '700 48px "General Sans", sans-serif';
-  ctx.fillText('Thank You For Browsing', TW / 2, 560);
+  ctx.fillText(vol.title, TW / 2, 574);
 
-  ctx.fillStyle = 'rgba(242, 240, 232, 0.58)';
-  ctx.font = '400 26px "General Sans", sans-serif';
-  ctx.fillText(`${vol.artworks.length} curated plates · Click any spread`, TW / 2, 624);
-  ctx.fillText('to flip, or drag to orbit 360°.', TW / 2, 666);
+  ctx.fillStyle = 'rgba(242, 240, 232, 0.56)';
+  ctx.font = '400 24px "General Sans", sans-serif';
+  ctx.fillText(`${vol.artworks.length} curated plates`, TW / 2, 634);
 
   ctx.fillStyle = 'rgba(199, 255, 62, 0.72)';
   ctx.font = '500 22px "IBM Plex Mono", monospace';
   ctx.fillText('RAMCHANDU.DESIGN · 2026', TW / 2, TH - 160);
 
-  // Subtle gutter shadow along binding side
   const gGrad =
     side === 'left'
       ? ctx.createLinearGradient(TW - 70, 0, TW, 0)
@@ -300,8 +252,7 @@ export function createColophonTexture(
 
 /**
  * Draws an artwork 100% FULL-BLEED edge-to-edge across the entire book page!
- * Zero white A4 margins, zero sticker boxes — crops tightly into derived framed
- * prints/wallpapers so EVERY SINGLE page looks like a rich edge-to-edge coffee-table plate.
+ * Uses shared `imgCache` so polarity toggles repaint instantaneously with zero network fetch.
  */
 export function drawArtworkPageTexture(
   tex: THREE.CanvasTexture,
@@ -319,14 +270,12 @@ export function drawArtworkPageTexture(
     ctx.fillRect(0, 0, TW, TH);
 
     if (img) {
-      // Determine tight inner source crop for derived framed editions (removes baked-in mats/borders!)
       let sx = 0;
       let sy = 0;
       let sw = img.width;
       let sh = img.height;
 
       if (art.id.startsWith('chro-square-')) {
-        // square-01..04.jpg have cotton-paper mats around center plate
         sx = img.width * 0.115;
         sy = img.height * 0.09;
         sw = img.width * 0.77;
@@ -336,7 +285,6 @@ export function drawArtworkPageTexture(
         art.id === 'chro-laptop-04' ||
         art.id === 'chro-laptop-05'
       ) {
-        // Widescreen ambient editions have centered vertical poster inside navy/bronze mat
         sx = img.width * 0.32;
         sy = img.height * 0.085;
         sw = img.width * 0.36;
@@ -347,14 +295,12 @@ export function drawArtworkPageTexture(
         art.id === 'chro-phone-05' ||
         art.id === 'chro-phone-06'
       ) {
-        // Mobile lockscreen editions have centered poster below clock space
         sx = img.width * 0.058;
         sy = img.height * 0.258;
         sw = img.width * 0.884;
         sh = img.height * 0.674;
       }
 
-      // Compute full-bleed edge-to-edge COVER rect filling 100% of 1024x1368!
       const srcRatio = sw / Math.max(1, sh);
       const dstRatio = TW / TH;
       let drawSx = sx;
@@ -384,7 +330,7 @@ export function drawArtworkPageTexture(
       ctx.fillRect(0, 0, TW, TH);
     }
 
-    // High-contrast bottom gradient scrim ONLY along bottom strip for crisp readable captions
+    // High-contrast bottom gradient scrim for razor-sharp readable captions
     const isLightInk = isInk && !inverted;
     if (!isLightInk) {
       const botGrad = ctx.createLinearGradient(0, TH * 0.72, 0, TH);
@@ -402,7 +348,6 @@ export function drawArtworkPageTexture(
       ctx.fillRect(0, TH * 0.74, TW, TH * 0.26);
     }
 
-    // Minimalist floating bottom caption clear of spine crease
     const padL = side === 'right' ? 92 : 60;
     const padR = side === 'left' ? 92 : 60;
 
@@ -415,7 +360,6 @@ export function drawArtworkPageTexture(
     ctx.font = '700 34px "General Sans", sans-serif';
     ctx.fillText(art.title, padL, TH - 60);
 
-    // Tiny pigment swatch dots bottom-right
     if (art.palette && art.palette.length > 0) {
       art.palette.forEach((hex, idx) => {
         ctx.fillStyle = hex;
@@ -428,7 +372,6 @@ export function drawArtworkPageTexture(
       });
     }
 
-    // Realistic book spine gutter crease shading
     const spGrad =
       side === 'left'
         ? ctx.createLinearGradient(TW - 92, 0, TW, 0)
@@ -448,11 +391,14 @@ export function drawArtworkPageTexture(
     tex.needsUpdate = true;
   };
 
+  const cached = imgCache.get(art.src);
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    paintBase(cached);
+    return;
+  }
+
   paintBase();
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => paintBase(img);
-  img.src = art.src;
+  loadCachedImage(art.src, (img) => paintBase(img));
 }
 
 export function createBlankPageCanvasTexture(

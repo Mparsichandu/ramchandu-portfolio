@@ -20,8 +20,6 @@ export const Hero: React.FC = () => {
 
   const heroRef = useRef<HTMLElement | null>(null);
   const avatarParRef = useRef<HTMLDivElement | null>(null);
-  const puppyParRef = useRef<HTMLDivElement | null>(null);
-  const laptopParRef = useRef<HTMLDivElement | null>(null);
   const ringRotRef = useRef<SVGSVGElement | null>(null);
   const ringHoverRef = useRef(false);
 
@@ -75,30 +73,20 @@ export const Hero: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // 1:1 multi-depth pointer parallax (`gsap.quickTo`) + scroll parallax on avatar, puppy, laptop + HeroFade
+  // Smooth pointer parallax (`gsap.quickTo`) + scroll parallax on cohesive holding-laptop hero scene + HeroFade
   useEffect(() => {
     const hero = heroRef.current;
     const av = avatarParRef.current;
-    const pup = puppyParRef.current;
-    const lap = laptopParRef.current;
-    if (!hero || !av || !pup || !lap) return;
+    if (!hero || !av) return;
 
-    const qAvX = gsap.quickTo(av, 'x', { duration: 1.2, ease: 'power3.out' });
-    const qAvY = gsap.quickTo(av, 'y', { duration: 1.2, ease: 'power3.out' });
-    const qPupX = gsap.quickTo(pup, 'x', { duration: 0.9, ease: 'power3.out' });
-    const qPupY = gsap.quickTo(pup, 'y', { duration: 0.9, ease: 'power3.out' });
-    const qLapX = gsap.quickTo(lap, 'x', { duration: 1.0, ease: 'power3.out' });
-    const qLapY = gsap.quickTo(lap, 'y', { duration: 1.0, ease: 'power3.out' });
+    const qAvX = gsap.quickTo(av, 'x', { duration: 1.1, ease: 'power3.out' });
+    const qAvY = gsap.quickTo(av, 'y', { duration: 1.1, ease: 'power3.out' });
 
     const onMove = (e: PointerEvent) => {
       const nx = e.clientX / window.innerWidth - 0.5;
       const ny = e.clientY / window.innerHeight - 0.5;
       qAvX(-26 * nx);
       qAvY(-18 * ny);
-      qPupX(-46 * nx);
-      qPupY(-30 * ny);
-      qLapX(-36 * nx);
-      qLapY(-24 * ny);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
 
@@ -133,19 +121,7 @@ export const Hero: React.FC = () => {
 
     const ctx = gsap.context(() => {
       gsap.to(av, {
-        yPercent: 10,
-        ease: 'none',
-        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.7 },
-      });
-      gsap.to(pup, {
-        yPercent: -26,
-        rotation: -18,
-        ease: 'none',
-        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.7 },
-      });
-      gsap.to(lap, {
-        yPercent: -34,
-        rotation: 16,
+        yPercent: 9,
         ease: 'none',
         scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.7 },
       });
@@ -207,7 +183,7 @@ export const Hero: React.FC = () => {
           </h1>
         </div>
 
-        {/* Exact 3-Layer 3D Scene: Realistic Floating Silver Laptop + Arms-Wide Avatar + Flying Dachshund Puppy */}
+        {/* Cohesive 3D Hero Scene: Designer firmly holding laptop & cradling dachshund puppy */}
         <div className="hero-stage hero-stage-3d">
           <button
             type="button"
@@ -221,42 +197,22 @@ export const Hero: React.FC = () => {
                 tx: e.clientX,
                 ty: e.clientY,
               };
+              setHoverLabel('About Me');
               setAvatarHover(true);
             }}
             onPointerMove={handleAvatarMove}
             onPointerLeave={() => setAvatarHover(false)}
           >
-            {/* Layer 1: Realistic 3D floating brushed-silver laptop */}
-            <div ref={laptopParRef} className="hero-3d-laptop" aria-hidden="true">
-              <div className="hero-drop hero-drop-lap">
-                <img src="/images/hero-laptop.png" alt="" />
-              </div>
-            </div>
-
-            {/* Layer 2: Joyful arms-wide 3D designer avatar */}
-            <div ref={avatarParRef} className="hero-3d-avatar">
+            <div ref={avatarParRef} className="hero-3d-composed">
               <div className="hero-drop hero-drop-av">
                 <img
-                  src="/images/hero-avatar.png"
-                  alt="3D character illustration of Ram Chandu with arms raised joyfully"
+                  src="/images/hero-designer-holding.jpg"
+                  alt="3D character illustration of Ram Chandu holding and working on his laptop while cradling a dachshund puppy"
                 />
               </div>
             </div>
 
-            {/* Layer 3: Adorable 3D dachshund puppy flying in front of his shoulder/chest */}
-            <div
-              ref={puppyParRef}
-              className="hero-3d-puppy"
-              aria-hidden="true"
-              onPointerEnter={() => setHoverLabel('Woof woof')}
-              onPointerLeave={() => setHoverLabel('About Me')}
-            >
-              <div className="hero-drop hero-drop-pup">
-                <img src="/images/hero-puppy.png" alt="" />
-              </div>
-            </div>
-
-            {/* Floating lime accent glyphs matching original screenshot */}
+            {/* Subtle floating lime accent glyphs */}
             <span className="hero-acc-glyph g-star" aria-hidden="true">
               <Glyph name="starburst" className="spin-slow" />
             </span>
