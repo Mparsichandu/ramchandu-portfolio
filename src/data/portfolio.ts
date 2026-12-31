@@ -1,4 +1,10 @@
-export type ProjectCategory = 'Mobile' | 'Web' | 'Design System' | 'Research' | 'Wireframe';
+export type ProjectCategory =
+  | 'Mobile'
+  | 'Web'
+  | 'Design System'
+  | 'Research'
+  | 'Wireframe'
+  | 'Illustration';
 
 export interface ProjectGalleryItem {
   src: string;
@@ -641,6 +647,125 @@ export const PROJECTS: Project[] = [
         'When designing for busy students, clarity beats cleverness—predictable navigation and calm spacing make browsing feel effortless.',
     },
   },
+  {
+    slug: 'chromatic-editions',
+    index: '06',
+    title: 'Chromatic Editions – Graphic Poster Series',
+    shortTitle: 'Chromatic Editions',
+    subtitle: 'Full-Color Graphic Illustration Series',
+    date: 'Dec 2026',
+    yearLabel: '2026',
+    categories: ['Illustration'],
+    tags: ['Graphic Art', 'Illustration', 'Color Theory', 'Posters'],
+    image: '/images/projects/chromatic-showcase.jpg',
+    coverFit: 'cover',
+    coverBg: '#141512',
+    gallery: [
+      {
+        src: '/images/chromatic/chromatic-01.jpg',
+        caption: '01 · Tidal Peak — Ukiyo-e Neo-Woodblock Landscape (Prussian indigo, cyan-teal, crimson ridge & warm cream)',
+        bg: '#141512',
+      },
+      {
+        src: '/images/chromatic/chromatic-02.jpg',
+        caption: '02 · Solar Spirit Mask — Symmetrical Folk-Art Vector (Turquoise feathers, saffron gold, marigold & bronze filigree)',
+        bg: '#141512',
+      },
+      {
+        src: '/images/chromatic/chromatic-03.jpg',
+        caption: '03 · Prism Muse — WPAP-Inspired Geometric Pop-Art Portrait (Electric magenta, cobalt, citrus lime & coral facets)',
+        bg: '#141512',
+      },
+      {
+        src: '/images/chromatic/chromatic-04.jpg',
+        caption: '04 · Botanical Courtyard — Mid-Century Risograph & Bauhaus Poster (Terracotta arch, emerald palms & saffron sun)',
+        bg: '#141512',
+      },
+      {
+        src: '/images/chromatic/chromatic-05.jpg',
+        caption: '05 · Neon Vinyl Pulse — Retro-Futuristic Sound Vector Collage (Midnight indigo, acid lime #c7ff3e & coral ribbons)',
+        bg: '#141512',
+      },
+    ],
+    isLiveFigma: false,
+    role: 'Visual & Graphic Designer',
+    scope: '5-Piece Multi-Style Color Poster Collection',
+    summary:
+      'A standalone 5-piece full-color graphic poster series exploring five distinct visual languages—neo-woodblock prints, symmetrical folk art, faceted geometric pop-art, architectural risograph, and synth-vector music collage.',
+    problem:
+      'Digital product portfolios can quickly feel monochrome and template-bound without demonstrating expressive color theory, compositional rhythm, and cross-style visual craft outside UI wireframes.',
+    solution:
+      'Curated a dedicated full-color visual identity project separate from the B&W Ink Portraits study—pairing disciplined color harmonies, zero-text poster clarity, and cohesive 3:4 museum framing across five contrasting art movements.',
+    highlights: [
+      'Crafted 5 original full-bleed 3:4 graphic posters spanning woodblock, folk-art, WPAP geometric, Bauhaus risograph, and retro-futuristic sound design.',
+      'Engineered distinct 4-swatch palettes per piece with strong figure-ground contrast so every illustration holds up at thumbnail and lightbox scale.',
+      'Kept zero watermarks and zero distracting typography so color rhythm, silhouette, and form carry each composition.',
+    ],
+    tools: ['Color Theory', 'Visual Direction', 'Vector Composition', 'Print Hierarchy', 'Art Curation'],
+    caseStudy: {
+      impactStats: [
+        { value: '5', label: 'Original full-color graphic posters created' },
+        { value: '5 Styles', label: 'Woodblock, Folk, Pop-Art, Riso & Synth Vector' },
+        { value: '20+', label: 'Curated palette swatches mapped across plates' },
+      ],
+      whatWeDid: [
+        {
+          step: '01',
+          title: 'Visual Movement Research',
+          detail:
+            'Studied contrasting graphic traditions—Japanese woodblock waves, symmetrical festival folk masks, and faceted geometric pop-art—then expanded the brief with mid-century architectural risograph and music-inspired synth vector art.',
+        },
+        {
+          step: '02',
+          title: 'Palette Engineering & Balance',
+          detail:
+            'Locked a 4-color anchor harmony per poster (dominant ground, cool anchor, warm focal burst, and crisp highlight) so each plate feels saturated yet harmonious instead of chaotic.',
+        },
+        {
+          step: '03',
+          title: 'Original Zero-Watermark Execution',
+          detail:
+            'Composed five clean full-bleed 3:4 plates free of signatures, watermarks, or borrowed text—letting pure linework, hard-edged facets, and layered depth do the storytelling.',
+        },
+        {
+          step: '04',
+          title: 'Editorial Gallery & Spotlight Integration',
+          detail:
+            'Showcased the collection separately from B&W Ink Portraits (`03.2`) as its own Project `06` inside the Warm Frosted Cream search browser, complete with palette swatch cards and keyboard-friendly lightbox inspection.',
+        },
+      ],
+      whatWeAchieved: [
+        'Expanded the portfolio beyond SaaS/mobile UX into vibrant editorial illustration, color systems, and art direction.',
+        'Connected the fifth plate ("Neon Vinyl Pulse") directly back to the portfolio’s `#c7ff3e` acid-lime brand accent for cohesive visual storytelling.',
+        'Delivered crisp museum-grade 3:4 poster frames with interactive swatch metadata and full-screen lightbox browsing.',
+        'Kept the B&W Ink Portraits study cleanly separated so each visual medium maintains strong gallery cohesion.',
+      ],
+      comparison: [
+        {
+          dimension: 'Color Strategy',
+          existing: 'Single-style monochrome gallery or uncoordinated mixed visuals with harsh color clashes.',
+          mine: 'Dedicated full-color project with intentionally paired 4-swatch palettes and balanced warm/cool contrast per plate.',
+        },
+        {
+          dimension: 'Style Range',
+          existing: 'Repeating one visual filter across every artwork.',
+          mine: 'Five distinct graphic traditions—Ukiyo-e woodblock, symmetrical folk vector, WPAP facets, Bauhaus risograph, and synth sound collage.',
+        },
+        {
+          dimension: 'Clean Presentation',
+          existing: 'Reference pieces carrying stray watermarks, corner logos, or mismatched aspect ratios.',
+          mine: '100% original full-bleed 3:4 poster series with zero text artifacts or watermarks.',
+        },
+        {
+          dimension: 'Portfolio Structure',
+          existing: 'Dumping colored posters directly inside the B&W Ink Portraits grid.',
+          mine: 'Clean separation as Project 06 with its own search browser tab, case study page, and `03.3` swatch gallery.',
+        },
+      ],
+      takeaway:
+        'Strong color palettes feel effortless when every hue earns its job—pairing bold saturation with disciplined geometry turns diverse styles into one coherent body of work.',
+    },
+  },
 ];
 
 export const CAPABILITIES: Capability[] = [
@@ -865,6 +990,64 @@ export const ILLUSTRATIONS: IllustrationItem[] = [
     title: 'Sleek Bob & Coat',
     style: 'Ink Bust · Minimal Silhouette',
     src: '/images/illustrations/ink-portrait-07.jpg',
+  },
+];
+
+export interface ChromaticPoster {
+  id: string;
+  index: string;
+  title: string;
+  tag: string;
+  style: string;
+  src: string;
+  palette: string[];
+}
+
+export const CHROMATIC_POSTERS: ChromaticPoster[] = [
+  {
+    id: 'chro-01',
+    index: '01',
+    title: 'Tidal Peak',
+    tag: 'Woodblock',
+    style: 'Neo-Ukiyo-e layered wave & volcano poster',
+    src: '/images/chromatic/chromatic-01.jpg',
+    palette: ['#0E3B5E', '#2FA4A9', '#C94456', '#F4E9D5'],
+  },
+  {
+    id: 'chro-02',
+    index: '02',
+    title: 'Solar Spirit Mask',
+    tag: 'Folk Vector',
+    style: 'Symmetrical celestial guardian on bronze filigree',
+    src: '/images/chromatic/chromatic-02.jpg',
+    palette: ['#1393A2', '#F0B429', '#D64032', '#5C3C22'],
+  },
+  {
+    id: 'chro-03',
+    index: '03',
+    title: 'Prism Muse',
+    tag: 'Pop-Art',
+    style: 'Hard-edged faceted geometric portrait',
+    src: '/images/chromatic/chromatic-03.jpg',
+    palette: ['#E91E7C', '#2B4C9B', '#F4A623', '#B8E946'],
+  },
+  {
+    id: 'chro-04',
+    index: '04',
+    title: 'Botanical Courtyard',
+    tag: 'Risograph',
+    style: 'Mid-century Bauhaus archway & palm reflection',
+    src: '/images/chromatic/chromatic-04.jpg',
+    palette: ['#DA6A4B', '#276B59', '#2A5C8A', '#F3B44B'],
+  },
+  {
+    id: 'chro-05',
+    index: '05',
+    title: 'Neon Vinyl Pulse',
+    tag: 'Synth Vector',
+    style: 'Retro-futuristic soundwaves & studio headphones',
+    src: '/images/chromatic/chromatic-05.jpg',
+    palette: ['#1E1848', '#C7FF3E', '#FF6B78', '#38D4D6'],
   },
 ];
 

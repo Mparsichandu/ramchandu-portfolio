@@ -14,6 +14,7 @@ const FILTERS: ('All' | ProjectCategory)[] = [
   'Design System',
   'Research',
   'Wireframe',
+  'Illustration',
 ];
 
 export const WorkArchivePage: React.FC = () => {
@@ -23,7 +24,7 @@ export const WorkArchivePage: React.FC = () => {
   useSeo({
     title: 'Projects & Case Studies — Ram Chandu | UI/UX Designer',
     description:
-      'Explore 5 UI/UX case studies by Mudedla Parsi Ram Chandu covering mobile-first redesigns, SaaS onboarding, Figma design systems, usability audits, and responsive web wireframes.',
+      'Explore 6 UI/UX case studies and visual design projects by Mudedla Parsi Ram Chandu covering mobile-first redesigns, SaaS onboarding, Figma design systems, wireframes, and full-color graphic poster editions.',
     path: '/work',
   });
 
@@ -47,8 +48,9 @@ export const WorkArchivePage: React.FC = () => {
               </span>
             </h1>
             <p>
-              {PROJECTS.length} UI/UX case studies covering mobile-first redesigns, SaaS
-              onboarding, design systems, usability audits, and responsive web wireframes in Figma.
+              {PROJECTS.length} case studies &amp; creative projects covering mobile-first
+              redesigns, SaaS onboarding, design systems, usability audits, responsive wireframes,
+              and graphic poster art.
             </p>
           </div>
 

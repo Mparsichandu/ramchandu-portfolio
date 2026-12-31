@@ -5,6 +5,7 @@ import { PROJECTS, Project } from '../data/portfolio';
 import { useAppTransition } from '../context/TransitionContext';
 import { GlyphText, RevealHeading } from './GlyphText';
 import { IllustrationsGallery } from './IllustrationsGallery';
+import { ChromaticGallery } from './ChromaticGallery';
 import { ProjectMockup } from './ProjectMockups';
 
 const SLICE_START = 0.1; // 0.00..0.10 = Search bar glides smoothly into focus at center
@@ -416,6 +417,9 @@ export const WorksSection: React.FC = () => {
 
       {/* Curated 7-Piece B&W Ink Portrait Illustrations Gallery */}
       <IllustrationsGallery />
+
+      {/* Separate 5-Piece Full-Color Graphic Posters Gallery (Project 06) */}
+      <ChromaticGallery />
 
       <div className="wrap works-foot">
         <Link to="/work" className="pill pill-lg pill-solid">

@@ -22,6 +22,7 @@ export const CaseStudyPage: React.FC = () => {
 
   const idx = PROJECTS.findIndex((p) => p.slug === slug);
   const project = PROJECTS[idx >= 0 ? idx : 0];
+  const isIllustration = project.categories.includes('Illustration');
   const prev = PROJECTS[(idx - 1 + PROJECTS.length) % PROJECTS.length];
   const next = PROJECTS[(idx + 1) % PROJECTS.length];
 
@@ -224,12 +225,16 @@ export const CaseStudyPage: React.FC = () => {
 
           {project.gallery && project.gallery.length > 0 && (
             <div className="cs-section">
-              <span className="cs-sec-label">04 / Figma Screens</span>
+              <span className="cs-sec-label">
+                {project.isLiveFigma ? '04 / Figma Screens' : '04 / Poster Plates'}
+              </span>
               <div className="cs-sec-body">
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                    gridTemplateColumns: isIllustration
+                      ? 'repeat(auto-fit, minmax(220px, 1fr))'
+                      : 'repeat(auto-fit, minmax(260px, 1fr))',
                     gap: 18,
                   }}
                 >
@@ -251,13 +256,13 @@ export const CaseStudyPage: React.FC = () => {
                     >
                       <div
                         style={{
-                          aspectRatio: '4 / 3',
+                          aspectRatio: isIllustration ? '3 / 4' : '4 / 3',
                           minHeight: 0,
                           background: g.bg ?? '#1a1b18',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          padding: 10,
+                          padding: isIllustration ? 0 : 10,
                           overflow: 'hidden',
                         }}
                       >
@@ -266,12 +271,12 @@ export const CaseStudyPage: React.FC = () => {
                           alt={g.caption}
                           loading="lazy"
                           style={{
+                            width: isIllustration ? '100%' : 'auto',
+                            height: isIllustration ? '100%' : 'auto',
                             maxWidth: '100%',
                             maxHeight: '100%',
-                            width: 'auto',
-                            height: 'auto',
-                            objectFit: 'contain',
-                            borderRadius: 6,
+                            objectFit: isIllustration ? 'cover' : 'contain',
+                            borderRadius: isIllustration ? 0 : 6,
                           }}
                         />
                       </div>
@@ -345,7 +350,8 @@ export const CaseStudyPage: React.FC = () => {
                   maxWidth: 'min(1160px, 94vw)',
                   maxHeight: '82vh',
                   objectFit: 'contain',
-                  background: '#ececec',
+                  background: isIllustration ? '#141512' : '#ececec',
+                  borderRadius: isIllustration ? 16 : 0,
                 }}
               />
               {zoomImg.caption && (
