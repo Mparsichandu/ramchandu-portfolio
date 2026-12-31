@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ContactFooter } from '@/components/ContactFooter';
 import { Glyph } from '@/components/Glyphs';
 import { ProjectMockup } from '@/components/ProjectMockups';
+import { StoreLensPrototype } from '@/components/StoreLensPrototype';
 import { PROJECTS } from '@/data/portfolio';
 import { useRevealObserver } from '@/hooks/useReveal';
 
@@ -185,6 +186,16 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
             ))}
           </div>
+
+          {/* Live Clickable 6-Screen Prototype for StoreLens */}
+          {project.slug === 'storelens' && (
+            <div className="cs-section">
+              <span className="cs-sec-label">Interactive Prototype</span>
+              <div className="cs-sec-body">
+                <StoreLensPrototype />
+              </div>
+            </div>
+          )}
 
           {/* 01 / Existing vs. My Redesign */}
           <div className="cs-section">
