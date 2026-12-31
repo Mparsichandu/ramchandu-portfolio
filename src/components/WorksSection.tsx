@@ -4,11 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, ArrowUpRight, Lock } from 'lucide-react';
-import { CHROMATIC_POSTERS, ILLUSTRATIONS, PROJECTS, Project } from '@/data/portfolio';
+import { PROJECTS, Project } from '@/data/portfolio';
 import { useAppTransition } from '@/context/TransitionContext';
 import { GlyphText, RevealHeading } from './GlyphText';
-import { IllustrationsGallery } from './IllustrationsGallery';
-import { ChromaticGallery } from './ChromaticGallery';
+import { ThreeBookShowcase } from './ThreeBookShowcase';
 import { ProjectMockup } from './ProjectMockups';
 
 // Keep 03.1 Case Studies strictly focused on the 5 UI/UX Figma projects
@@ -234,18 +233,10 @@ export const WorksSection: React.FC = () => {
           <button
             type="button"
             className="work-subpill"
-            onClick={() => scrollTo('#work-chromatic')}
+            onClick={() => scrollTo('#work-books')}
           >
             <span className="mono">03.2</span>
-            <span>Chromatic Editions ({CHROMATIC_POSTERS.length})</span>
-          </button>
-          <button
-            type="button"
-            className="work-subpill"
-            onClick={() => scrollTo('#work-ink')}
-          >
-            <span className="mono">03.3</span>
-            <span>Ink Portraits ({ILLUSTRATIONS.length})</span>
+            <span>Visual Artbooks (2 Books)</span>
           </button>
         </div>
       </div>
@@ -450,11 +441,8 @@ export const WorksSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-Section 03.2: Chromatic Editions (21 Full-Color Posters, Wallpapers & Prints) — Three.js 3D Curved Stage */}
-      <ChromaticGallery />
-
-      {/* Sub-Section 03.3: Ink Portraits (7 B&W Ink Busts) — Three.js 3D Curved Stage */}
-      <IllustrationsGallery />
+      {/* Sub-Section 03.2: Interactive 3D Hardcover Artbooks (Chromatic Editions + Ink Portraits) */}
+      <ThreeBookShowcase />
 
       <div className="wrap works-foot">
         <Link href="/work" className="pill pill-lg pill-solid">
