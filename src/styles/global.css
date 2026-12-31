@@ -3273,12 +3273,11 @@
 .book-stage {
   position: relative;
   width: 100%;
-  height: clamp(390px, 56svh, 520px);
+  height: clamp(430px, 62svh, 580px);
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  transition: opacity 0.24s ease, transform 0.24s ease;
 }
 
 .book-stage.switching {
@@ -3425,10 +3424,13 @@
   background: rgba(15, 16, 13, 0.94);
   backdrop-filter: blur(14px);
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.56);
-  max-height: 410px;
+  max-height: 360px;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  padding-bottom: 16px;
   transform-origin: top right;
   opacity: 0;
   transform: translateY(-8px) scale(0.84);

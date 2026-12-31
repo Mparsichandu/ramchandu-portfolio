@@ -7,25 +7,29 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ArrowUpRight, BookOpen, Contrast, FileText } from 'lucide-react';
 import { CHROMATIC_POSTERS, ILLUSTRATIONS } from '@/data/portfolio';
+import { ARTWORK_NOTES } from '@/data/artbookNotes';
 import {
   BookArtwork,
   BookVolumeConfig,
-  createBlankPageCanvasTexture,
-  createColophonTexture,
+  createArtworkPageTexture,
+  createBackCoverTexture,
   createCoverRoughnessTexture,
+  createDetailsPageTexture,
   createFrontCoverTexture,
   drawArtworkPageTexture,
+  drawDetailsPageTexture,
 } from './bookTextures';
 
-// Exact 3D Book dimensions & skeletal bone curve constants
+// Real hardcover coffee-table monograph geometry & weighted cotton-rag physics
 const PAGE_WIDTH = 1.28;
 const PAGE_HEIGHT = 1.71;
-const PAGE_DEPTH = 0.011;
+const PAGE_DEPTH = 0.0068; // Realistic thick stack across 22 leaves with zero clipping
 const PAGE_SEGMENTS = 30;
 const SEGMENT_WIDTH = PAGE_WIDTH / PAGE_SEGMENTS;
+const TURN_DURATION_MS = 920; // Silky weighted real-book turn cadence
 
 function openSlope(u: number): number {
-  return 0.25 * (1 - u / 0.36) * Math.exp(-u * 1.65);
+  return 0.24 * (1 - u / 0.36) * Math.exp(-u * 1.65);
 }
 
 function damp(current: number, target: number, lambda: number, dt: number) {
@@ -63,30 +67,48 @@ function buildPageGeometry(): THREE.BoxGeometry {
   return geo;
 }
 
+type LeafSide =
+  | { kind: 'front-cover' }
+  | { kind: 'back-cover' }
+  | { kind: 'art'; art: BookArtwork }
+  | { kind: 'details'; art: BookArtwork };
+
 interface BookLeafSpec {
-  front: { kind: 'front-cover' } | { kind: 'art'; art: BookArtwork } | { kind: 'colophon' };
-  back: { kind: 'art'; art: BookArtwork } | { kind: 'colophon' };
+  front: LeafSide; // Faces viewer when on RIGHT stack
+  back: LeafSide;  // Faces viewer when on LEFT stack
 }
 
-function buildLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
+/**
+ * Editorial Monograph Pairing:
+ * Every single spread `k` (1..N) displays:
+ *   LEFT  page = Full-bleed Artwork `k`
+ *   RIGHT page = Color Rationale, Structure & Concept Details for Artwork `k`
+ * Zero artworks hidden on the back jacket!
+ */
+function buildMonographLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
   const leaves: BookLeafSpec[] = [];
-  if (artworks.length === 0) return leaves;
+  const n = artworks.length;
+  if (n === 0) return leaves;
 
+  // Leaf 0: Front Hardcover | Artwork 01 (left of spread 01)
   leaves.push({
     front: { kind: 'front-cover' },
     back: { kind: 'art', art: artworks[0] },
   });
 
-  let i = 1;
-  while (i < artworks.length) {
-    const frontArt = artworks[i];
-    const backArt = artworks[i + 1];
+  // Middle leaves: Details k (right of spread k) | Artwork k+1 (left of spread k+1)
+  for (let i = 1; i < n; i++) {
     leaves.push({
-      front: { kind: 'art', art: frontArt },
-      back: backArt ? { kind: 'art', art: backArt } : { kind: 'colophon' },
+      front: { kind: 'details', art: artworks[i - 1] },
+      back: { kind: 'art', art: artworks[i] },
     });
-    i += 2;
   }
+
+  // Final leaf N: Details N (right of spread N) | Obsidian Back Hardcover Jacket
+  leaves.push({
+    front: { kind: 'details', art: artworks[n - 1] },
+    back: { kind: 'back-cover' },
+  });
 
   return leaves;
 }
@@ -100,10 +122,10 @@ interface PageRuntime {
   lastOpened: boolean;
 }
 
-interface InkArtTextureRef {
+interface InkTextureRef {
   tex: THREE.CanvasTexture;
+  kind: 'art' | 'details';
   art: BookArtwork;
-  side: 'left' | 'right';
 }
 
 interface VolumeRuntime {
@@ -115,7 +137,8 @@ interface VolumeRuntime {
   delayedPage: number;
   targetPage: number;
   stepTimer: number | null;
-  inkArtRefs: InkArtTextureRef[];
+  inkRefs: InkTextureRef[];
+  totalCount: number;
   edgeMat: THREE.MeshStandardMaterial;
 }
 
@@ -159,7 +182,7 @@ export const ThreeBookShowcase: React.FC = () => {
         id: 'chromatic',
         volLabel: 'VOLUME 01',
         title: 'Chromatic Editions',
-        subtitle: 'Posters, Wallpapers & Archival Prints',
+        subtitle: 'Color Theory, Structure & Print Monograph',
         marqueeWords: [
           'Chromatic',
           'Editions',
@@ -180,13 +203,14 @@ export const ThreeBookShowcase: React.FC = () => {
           style: p.style,
           src: p.src,
           palette: p.palette,
+          note: ARTWORK_NOTES[p.id],
         })),
       },
       {
         id: 'ink',
         volLabel: 'VOLUME 02',
         title: 'Ink Portraits',
-        subtitle: 'Faces, Pets & Editorial Ink Studies',
+        subtitle: 'Monochrome Contrast & Form Monograph',
         marqueeWords: [
           'Ink Portraits',
           'Monochrome',
@@ -202,10 +226,11 @@ export const ThreeBookShowcase: React.FC = () => {
           id: item.id,
           index: item.index,
           title: item.title,
-          tag: item.featured ? 'Featured Ink Study' : 'Ink Study',
+          tag: item.featured ? 'Featured Ink Study' : 'Editorial Ink Study',
           sizeLabel: '1:1 · 1024×1024',
           style: item.style,
           src: item.src,
+          note: ARTWORK_NOTES[item.id],
         })),
       },
     ],
@@ -215,12 +240,12 @@ export const ThreeBookShowcase: React.FC = () => {
   const vol = volumes.find((v) => v.id === activeVolId) ?? volumes[0];
   const leavesByVol = useMemo(
     () => ({
-      chromatic: buildLeaves(volumes[0].artworks),
-      ink: buildLeaves(volumes[1].artworks),
+      chromatic: buildMonographLeaves(volumes[0].artworks),
+      ink: buildMonographLeaves(volumes[1].artworks),
     }),
     [volumes]
   );
-  const maxSpread = Math.max(0, leavesByVol[activeVolId].length - 1);
+  const maxSpread = vol.artworks.length;
   const currentPage = pages[activeVolId];
 
   const syncTriggerLabel = (volId: 'chromatic' | 'ink', p: number, maxP: number) => {
@@ -232,7 +257,7 @@ export const ThreeBookShowcase: React.FC = () => {
         : `${String(p).padStart(2, '0')}/${String(maxP).padStart(2, '0')}`;
   };
 
-  // ZERO-LAG instant switch (toggles pre-built groups inside ONE persistent WebGL scene!)
+  // ZERO-LAG instant switch inside ONE persistent WebGL scene
   const switchVolume = (id: 'chromatic' | 'ink') => {
     if (id === activeVolRef.current) return;
     activeVolRef.current = id;
@@ -256,18 +281,22 @@ export const ThreeBookShowcase: React.FC = () => {
     setDrawerOpen(false);
   };
 
-  // Instant polarity repaint for Ink Portraits via cached HTMLImageElement (no renderer rebuild!)
+  // Instant polarity repaint for Ink Portraits (both artwork + editorial dossier right page!)
   useEffect(() => {
     inkInvertedRef.current = inkInverted;
     const inkRt = volMapRef.current.ink;
     if (!inkRt) return;
     inkRt.edgeMat.color.set(inkInverted ? '#191a16' : '#e4dfd4');
-    inkRt.inkArtRefs.forEach((ref) => {
-      drawArtworkPageTexture(ref.tex, ref.art, ref.side, true, inkInverted);
+    inkRt.inkRefs.forEach((ref) => {
+      if (ref.kind === 'art') {
+        drawArtworkPageTexture(ref.tex, ref.art, true, inkInverted);
+      } else {
+        drawDetailsPageTexture(ref.tex, ref.art, inkRt.totalCount, true, inkInverted);
+      }
     });
   }, [inkInverted]);
 
-  // ONE Persistent WebGL Scene hosting BOTH Artbooks -> ZERO 3-5s switch lag!
+  // ONE Persistent WebGL Scene hosting BOTH Monograph Artbooks + Silky Realistic Paper Physics
   useEffect(() => {
     if (!shouldMountGL) return;
     const container = canvasWrapRef.current;
@@ -299,14 +328,15 @@ export const ThreeBookShowcase: React.FC = () => {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.36;
+    scene.environmentIntensity = 0.35;
 
+    // Slightly closer framing so both left artwork and right design notes read effortlessly!
     const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 50);
-    camera.position.set(0, 0.38, 4.1);
+    camera.position.set(0, 0.3, 3.62);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    controls.dampingFactor = 0.055;
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.minPolarAngle = Math.PI * 0.22;
@@ -314,10 +344,10 @@ export const ThreeBookShowcase: React.FC = () => {
     controls.target.set(0, 0, 0);
     controls.update();
 
-    scene.add(new THREE.HemisphereLight('#f4f2ea', '#121310', 0.58));
+    scene.add(new THREE.HemisphereLight('#f4f2ea', '#121310', 0.62));
 
-    const keyLight = new THREE.DirectionalLight('#ffffff', 1.55);
-    keyLight.position.set(2.2, 4.8, 3.8);
+    const keyLight = new THREE.DirectionalLight('#ffffff', 1.48);
+    keyLight.position.set(2.0, 4.6, 4.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 0.5;
@@ -331,7 +361,7 @@ export const ThreeBookShowcase: React.FC = () => {
     keyLight.shadow.radius = 4;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#c7ff3e', 0.35);
+    const rimLight = new THREE.DirectionalLight('#c7ff3e', 0.32);
     rimLight.position.set(-3.2, 1.8, -2.5);
     scene.add(rimLight);
 
@@ -340,7 +370,7 @@ export const ThreeBookShowcase: React.FC = () => {
       new THREE.ShadowMaterial({ opacity: 0.22 })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -1.26;
+    floor.position.y = -1.24;
     floor.receiveShadow = true;
     scene.add(floor);
 
@@ -348,7 +378,7 @@ export const ThreeBookShowcase: React.FC = () => {
     const coverRoughTex = createCoverRoughnessTexture();
     const spineEdgeMat = new THREE.MeshStandardMaterial({
       color: '#121410',
-      roughness: 0.7,
+      roughness: 0.72,
     });
 
     const disposableTextures: THREE.Texture[] = [coverRoughTex];
@@ -356,7 +386,7 @@ export const ThreeBookShowcase: React.FC = () => {
 
     const buildVolumeRuntime = (cfg: BookVolumeConfig): VolumeRuntime => {
       const floatGroup = new THREE.Group();
-      floatGroup.rotation.x = -Math.PI / 22;
+      floatGroup.rotation.x = -Math.PI / 24;
       floatGroup.visible = cfg.id === activeVolRef.current;
       scene.add(floatGroup);
 
@@ -365,10 +395,10 @@ export const ThreeBookShowcase: React.FC = () => {
       floatGroup.add(bookGroup);
 
       const volLeaves = leavesByVol[cfg.id];
+      const totalCount = cfg.artworks.length;
       const frontCoverTex = createFrontCoverTexture(cfg);
-      const colophonLeftTex = createColophonTexture(cfg, 'left');
-      const colophonRightTex = createColophonTexture(cfg, 'right');
-      disposableTextures.push(frontCoverTex, colophonLeftTex, colophonRightTex);
+      const backCoverTex = createBackCoverTexture(cfg);
+      disposableTextures.push(frontCoverTex, backCoverTex);
 
       const edgeMat = new THREE.MeshStandardMaterial({
         color: cfg.id === 'ink' && inkInvertedRef.current ? '#191a16' : '#e4dfd4',
@@ -377,7 +407,23 @@ export const ThreeBookShowcase: React.FC = () => {
       disposableMaterials.push(edgeMat);
 
       const runtimes: PageRuntime[] = [];
-      const inkArtRefs: InkArtTextureRef[] = [];
+      const inkRefs: InkTextureRef[] = [];
+
+      const resolveTexture = (spec: LeafSide): THREE.Texture => {
+        if (spec.kind === 'front-cover') return frontCoverTex;
+        if (spec.kind === 'back-cover') return backCoverTex;
+        const isInk = cfg.id === 'ink';
+        const inv = isInk ? inkInvertedRef.current : false;
+        const tex =
+          spec.kind === 'art'
+            ? createArtworkPageTexture(spec.art, isInk, inv)
+            : createDetailsPageTexture(spec.art, totalCount, isInk, inv);
+        disposableTextures.push(tex);
+        if (isInk) {
+          inkRefs.push({ tex, kind: spec.kind, art: spec.art });
+        }
+        return tex;
+      };
 
       volLeaves.forEach((leaf, idx) => {
         const leafGroup = new THREE.Group();
@@ -393,42 +439,10 @@ export const ThreeBookShowcase: React.FC = () => {
         const skeleton = new THREE.Skeleton(bones);
 
         const isFrontCover = leaf.front.kind === 'front-cover';
+        const isBackCover = leaf.back.kind === 'back-cover';
 
-        let frontMap: THREE.Texture;
-        if (leaf.front.kind === 'front-cover') {
-          frontMap = frontCoverTex;
-        } else if (leaf.front.kind === 'colophon') {
-          frontMap = colophonRightTex;
-        } else {
-          const tex = createBlankPageCanvasTexture(
-            leaf.front.art,
-            'right',
-            cfg.id === 'ink',
-            cfg.id === 'ink' ? inkInvertedRef.current : false
-          );
-          disposableTextures.push(tex);
-          if (cfg.id === 'ink') {
-            inkArtRefs.push({ tex, art: leaf.front.art, side: 'right' });
-          }
-          frontMap = tex;
-        }
-
-        let backMap: THREE.Texture;
-        if (leaf.back.kind === 'colophon') {
-          backMap = colophonLeftTex;
-        } else {
-          const tex = createBlankPageCanvasTexture(
-            leaf.back.art,
-            'left',
-            cfg.id === 'ink',
-            cfg.id === 'ink' ? inkInvertedRef.current : false
-          );
-          disposableTextures.push(tex);
-          if (cfg.id === 'ink') {
-            inkArtRefs.push({ tex, art: leaf.back.art, side: 'left' });
-          }
-          backMap = tex;
-        }
+        const frontMap = resolveTexture(leaf.front);
+        const backMap = resolveTexture(leaf.back);
 
         const frontMat = new THREE.MeshStandardMaterial({
           map: frontMap,
@@ -438,8 +452,9 @@ export const ThreeBookShowcase: React.FC = () => {
         });
         const backMat = new THREE.MeshStandardMaterial({
           map: backMap,
-          roughness: 0.78,
-          metalness: 0.0,
+          roughness: isBackCover ? 0.85 : 0.78,
+          roughnessMap: isBackCover ? coverRoughTex : null,
+          metalness: isBackCover ? 0.12 : 0.0,
         });
         disposableMaterials.push(frontMat, backMat);
 
@@ -477,16 +492,16 @@ export const ThreeBookShowcase: React.FC = () => {
         floatGroup,
         bookGroup,
         runtimes,
-        maxSpread: Math.max(0, volLeaves.length - 1),
+        maxSpread: totalCount,
         delayedPage: initialPage,
         targetPage: initialPage,
         stepTimer: null,
-        inkArtRefs,
+        inkRefs,
+        totalCount,
         edgeMat,
       };
     };
 
-    // Build BOTH volumes right into the persistent scene -> 0ms switch lag forever!
     const chromaticVol = buildVolumeRuntime(volumes[0]);
     const inkVol = buildVolumeRuntime(volumes[1]);
     volMapRef.current = { chromatic: chromaticVol, ink: inkVol };
@@ -496,36 +511,27 @@ export const ThreeBookShowcase: React.FC = () => {
       const h = Math.max(1, container.clientHeight);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 5.45 : w < 1024 ? 4.65 : 4.05;
+      camera.position.z = w < 640 ? 5.2 : w < 1024 ? 4.35 : 3.62;
       camera.updateProjectionMatrix();
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
-    // Interactive Manual Page Grab & Drag Turning + Close from Last Spread!
+    // Silky velocity-smoothed Manual Page Grab & Corner-Peel Interaction
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const dragState: {
-      active: boolean;
-      volId: 'chromatic' | 'ink';
-      leafIdx: number;
-      closingBook: boolean;
-      startX: number;
-      startY: number;
-      openedAtStart: boolean;
-      progress: number;
-      moved: boolean;
-      pointerId: number;
-    } = {
+    const dragState = {
       active: false,
-      volId: 'chromatic',
+      volId: 'chromatic' as 'chromatic' | 'ink',
       leafIdx: -1,
       closingBook: false,
       startX: 0,
       startY: 0,
+      cornerTilt: 0,
       openedAtStart: false,
-      progress: 0,
+      targetProgress: 0,
+      smoothProgress: 0,
       moved: false,
       pointerId: -1,
     };
@@ -545,11 +551,12 @@ export const ThreeBookShowcase: React.FC = () => {
       return hits[0].object.userData.pageIndex as number;
     };
 
+    // Gentle progressive cascading timing so opening/closing feels unhurried & realistic
     const scheduleStep = (v: VolumeRuntime) => {
       if (v.stepTimer !== null || (dragState.active && dragState.volId === v.id)) return;
       if (v.delayedPage === v.targetPage) return;
       const diff = Math.abs(v.targetPage - v.delayedPage);
-      const delay = diff > 3 ? 52 : diff > 1 ? 75 : 135;
+      const delay = diff > 8 ? 72 : diff > 3 ? 110 : diff > 1 ? 155 : 220;
       v.stepTimer = window.setTimeout(() => {
         v.stepTimer = null;
         if (v.delayedPage < v.targetPage) v.delayedPage += 1;
@@ -566,10 +573,13 @@ export const ThreeBookShowcase: React.FC = () => {
       const hitIdx = getHitLeaf(v, e.clientX, e.clientY);
       if (hitIdx < 0) return;
 
+      const rect = domEl.getBoundingClientRect();
+      const normY = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+      const cornerTilt = Math.max(-1, Math.min(1, normY)) * 0.4;
+
       const cur = v.targetPage;
       const isLeftSide = cur > hitIdx;
 
-      // On the VERY LAST spread, clicking/dragging the RIGHT page closes the book cleanly to Cover (0)!
       if (!isLeftSide && cur >= v.maxSpread) {
         dragState.active = true;
         dragState.volId = v.id;
@@ -577,8 +587,10 @@ export const ThreeBookShowcase: React.FC = () => {
         dragState.closingBook = true;
         dragState.startX = e.clientX;
         dragState.startY = e.clientY;
+        dragState.cornerTilt = cornerTilt;
         dragState.openedAtStart = false;
-        dragState.progress = 0;
+        dragState.targetProgress = 0;
+        dragState.smoothProgress = 0;
         dragState.moved = false;
         dragState.pointerId = e.pointerId;
         controls.enabled = false;
@@ -600,8 +612,10 @@ export const ThreeBookShowcase: React.FC = () => {
       dragState.closingBook = false;
       dragState.startX = e.clientX;
       dragState.startY = e.clientY;
+      dragState.cornerTilt = cornerTilt;
       dragState.openedAtStart = isLeftSide;
-      dragState.progress = isLeftSide ? 1 : 0;
+      dragState.targetProgress = isLeftSide ? 1 : 0;
+      dragState.smoothProgress = isLeftSide ? 1 : 0;
       dragState.moved = false;
       dragState.pointerId = e.pointerId;
 
@@ -625,13 +639,13 @@ export const ThreeBookShowcase: React.FC = () => {
 
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
-      if (Math.hypot(dx, dy) > 5) dragState.moved = true;
+      if (Math.hypot(dx, dy) > 4) dragState.moved = true;
 
-      const dragSpan = Math.min(320, Math.max(170, container.clientWidth * 0.28));
+      const dragSpan = Math.min(360, Math.max(190, container.clientWidth * 0.3));
       if (!dragState.openedAtStart) {
-        dragState.progress = Math.max(0, Math.min(1, -dx / dragSpan));
+        dragState.targetProgress = Math.max(0, Math.min(1, -dx / dragSpan));
       } else {
-        dragState.progress = Math.max(0, Math.min(1, 1 - dx / dragSpan));
+        dragState.targetProgress = Math.max(0, Math.min(1, 1 - dx / dragSpan));
       }
     };
 
@@ -639,7 +653,7 @@ export const ThreeBookShowcase: React.FC = () => {
       if (!dragState.active || e.pointerId !== dragState.pointerId) return;
       const v = volMapRef.current[dragState.volId];
 
-      const { leafIdx, openedAtStart, progress, moved, closingBook } = dragState;
+      const { leafIdx, openedAtStart, smoothProgress, moved, closingBook } = dragState;
       dragState.active = false;
       dragState.leafIdx = -1;
       dragState.closingBook = false;
@@ -652,9 +666,8 @@ export const ThreeBookShowcase: React.FC = () => {
       }
       if (!v) return;
 
-      // Smoothly fan-close book back to COVER (0) when interacting with final right page
       if (closingBook) {
-        if (!moved || progress > 0.28) {
+        if (!moved || smoothProgress > 0.25) {
           v.targetPage = 0;
           pagesRef.current[v.id] = 0;
           setPages((prev) => ({ ...prev, [v.id]: 0 }));
@@ -667,9 +680,10 @@ export const ThreeBookShowcase: React.FC = () => {
       if (!moved) {
         nextStop = openedAtStart ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
       } else if (!openedAtStart) {
-        nextStop = progress > 0.36 ? Math.min(v.maxSpread, leafIdx + 1) : leafIdx;
+        // Easier effortless commit past 30% across the spine
+        nextStop = smoothProgress > 0.3 ? Math.min(v.maxSpread, leafIdx + 1) : leafIdx;
       } else {
-        nextStop = progress < 0.64 ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
+        nextStop = smoothProgress < 0.7 ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
       }
       v.targetPage = nextStop;
       if (Math.abs(nextStop - v.delayedPage) === 1) {
@@ -700,15 +714,26 @@ export const ThreeBookShowcase: React.FC = () => {
       const v = volMapRef.current[activeVolRef.current];
       if (!v) return;
 
+      // Silky cursor-coupled inertia smoothing on manual drag
+      if (dragState.active) {
+        dragState.smoothProgress = damp(
+          dragState.smoothProgress,
+          dragState.targetProgress,
+          14,
+          dt
+        );
+      }
+
       scheduleStep(v);
       controls.update();
 
       const isDraggingThis = dragState.active && dragState.volId === v.id;
       const isClosedFront =
-        v.delayedPage === 0 && (!isDraggingThis || dragState.progress < 0.15);
+        v.delayedPage === 0 && (!isDraggingThis || dragState.smoothProgress < 0.12);
       const targetFloatX = isClosedFront ? -PAGE_WIDTH * 0.48 : 0.0;
-      v.floatGroup.position.y = Math.sin(elapsed * 1.15) * 0.036 + 0.03;
-      v.floatGroup.position.x = damp(v.floatGroup.position.x, targetFloatX, 5.2, dt);
+      v.floatGroup.position.y = Math.sin(elapsed * 0.95) * 0.028 + 0.02;
+      // Graceful slow gliding recenter while opening/closing the hardcover!
+      v.floatGroup.position.x = damp(v.floatGroup.position.x, targetFloatX, 3.2, dt);
 
       v.runtimes.forEach((rt) => {
         const isDragged =
@@ -725,45 +750,43 @@ export const ThreeBookShowcase: React.FC = () => {
         let targetRotation = opened ? -Math.PI / 2 : Math.PI / 2;
 
         if (isDragged) {
-          targetRotation = Math.PI / 2 - dragState.progress * Math.PI;
-          turningTime = Math.sin(dragState.progress * Math.PI);
+          targetRotation = Math.PI / 2 - dragState.smoothProgress * Math.PI;
+          turningTime = Math.sin(dragState.smoothProgress * Math.PI);
         } else {
-          const turnFrac = Math.min(480, now - rt.turnedAt) / 480;
+          const turnFrac = Math.min(TURN_DURATION_MS, now - rt.turnedAt) / TURN_DURATION_MS;
           turningTime = rt.turnedAt > 0 ? Math.sin(turnFrac * Math.PI) : 0;
           if (!bookClosed) {
             if (!opened) {
-              targetRotation += (rt.index - v.delayedPage) * 0.0045;
+              targetRotation += (rt.index - v.delayedPage) * 0.0028;
             } else {
-              targetRotation -= Math.max(0, v.delayedPage - 1 - rt.index) * 0.0045;
+              targetRotation -= Math.max(0, v.delayedPage - 1 - rt.index) * 0.0028;
             }
           }
         }
 
         const baseZ = -rt.index * PAGE_DEPTH + v.delayedPage * PAGE_DEPTH;
         const curRot = rt.group.rotation.y;
-        const liftZ = Math.sin(curRot) * turningTime * 0.048;
+        const liftZ = Math.sin(curRot) * turningTime * 0.05;
         const targetZ = baseZ + liftZ;
 
-        rt.group.position.x = damp(rt.group.position.x, turningTime * 0.024, 18, dt);
-        rt.mesh.position.z = damp(
-          rt.mesh.position.z,
-          targetZ,
-          isDragged ? 26 : 16,
-          dt
-        );
-        rt.mesh.renderOrder = isDragged ? 60 : turningTime > 0.05 ? 40 + rt.index : rt.index;
+        rt.group.position.x = damp(rt.group.position.x, turningTime * 0.026, 12, dt);
+        rt.mesh.position.z = damp(rt.mesh.position.z, targetZ, isDragged ? 22 : 10, dt);
+        rt.mesh.renderOrder = isDragged ? 80 : turningTime > 0.05 ? 40 + rt.index : rt.index;
 
         const bones = rt.bones;
         const openSign = Math.max(-1, Math.min(1, targetRotation / (Math.PI / 2)));
-        const archScale = bookClosed && !isDragged ? 0 : Math.max(0, 1 - turningTime * 0.85);
+        const archScale = bookClosed && !isDragged ? 0 : Math.max(0, 1 - turningTime * 0.88);
         const turnSign = Math.sign(targetRotation || 1);
 
+        // Weighted, calm, silky real-book hinge damping (5.4 resting, 15 dragged)
         rt.group.rotation.y = damp(
           rt.group.rotation.y,
           targetRotation,
-          isDragged ? 24 : 11,
+          isDragged ? 15 : 5.4,
           dt
         );
+
+        const peelBias = isDragged ? dragState.cornerTilt : 0;
 
         for (let i = 1; i < bones.length; i++) {
           const u = i / PAGE_SEGMENTS;
@@ -776,19 +799,21 @@ export const ThreeBookShowcase: React.FC = () => {
                 : openSlope(u) - openSlope(prevU);
 
           const restingRotY = -openSign * archScale * deltaArch;
-          const turnFlexY = -turnSign * turningTime * 0.016 * Math.sin(u * Math.PI);
-          const turnTwistX = turnSign * turningTime * 0.008 * Math.sin(u * Math.PI);
+          // Rich soft organic cotton-paper drape (~27° gentle curve mid-turn!)
+          const turnFlexY = -turnSign * turningTime * 0.024 * Math.sin(u * Math.PI);
+          const turnTwistX =
+            (turnSign * 0.011 + peelBias * 0.015) * turningTime * Math.sin(u * Math.PI);
 
           bones[i].rotation.y = damp(
             bones[i].rotation.y,
             restingRotY + turnFlexY,
-            isDragged ? 22 : 13,
+            isDragged ? 16 : 7.2,
             dt
           );
           bones[i].rotation.x = damp(
             bones[i].rotation.x,
             turnTwistX,
-            isDragged ? 22 : 13,
+            isDragged ? 16 : 7.2,
             dt
           );
         }
@@ -829,7 +854,6 @@ export const ThreeBookShowcase: React.FC = () => {
       className="book-sec"
       aria-label="Interactive 3D Artbooks — Chromatic Editions and Ink Portraits"
     >
-      {/* Clean Header + Instant 2-Book Switcher (no extra hint lines!) */}
       <div className="wrap book-head">
         <div>
           <div className="sec-eyebrow" style={{ marginBottom: 10 }}>
@@ -889,7 +913,6 @@ export const ThreeBookShowcase: React.FC = () => {
         </div>
       </div>
 
-      {/* Seamless Clean Full-Bleed 3D Book Stage (zero hints, zero bottom bars!) */}
       <div className="book-stage">
         <div className="book-marquee" aria-hidden="true">
           <div className="book-marquee-track">
