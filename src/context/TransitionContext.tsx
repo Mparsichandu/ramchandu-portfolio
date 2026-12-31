@@ -1,10 +1,12 @@
+'use client';
+
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { usePathname, useRouter } from 'next/navigation';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CinematicIntro } from '../components/CinematicIntro';
-import { Preloader } from '../components/Preloader';
+import { CinematicIntro } from '@/components/CinematicIntro';
+import { Preloader } from '@/components/Preloader';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,8 +27,8 @@ const TransitionContext = createContext<TransitionContextValue>({
 export const useAppTransition = () => useContext(TransitionContext);
 
 export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname() || '/';
 
   const lenisRef = useRef<Lenis | null>(null);
   const lastSceneIdxRef = useRef<number>(-1);
@@ -35,20 +37,25 @@ export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const waitPathChangeRef = useRef<string | null>(null);
   const timersRef = useRef<number[]>([]);
 
-  const [useCinematic, setUseCinematic] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.pathname === '/';
-  });
+  const [useCinematic, setUseCinematic] = useState<boolean>(false);
   const [cinematicLeaving, setCinematicLeaving] = useState(false);
-  const [loaderVisible, setLoaderVisible] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.pathname !== '/';
-  });
+  const [loaderVisible, setLoaderVisible] = useState<boolean>(false);
   const [loaderLeaving, setLoaderLeaving] = useState(false);
   const [loaderPre, setLoaderPre] = useState(false);
   const [loaderSceneBg, setLoaderSceneBg] = useState(LIME_SCENES[0]);
   const [loaderComplete, setLoaderComplete] = useState(false);
   const [introDone, setIntroDone] = useState(false);
+
+  // Sync intro mode after mount to avoid Next.js SSR hydration mismatch
+  useEffect(() => {
+    if (window.location.pathname === '/') {
+      setUseCinematic(true);
+      setLoaderVisible(false);
+    } else {
+      setUseCinematic(false);
+      setLoaderVisible(true);
+    }
+  }, []);
 
   const pickSceneBg = useCallback(() => {
     let idx = Math.floor(Math.random() * LIME_SCENES.length);
@@ -171,7 +178,7 @@ export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return;
     }
 
-    if (waitPathChangeRef.current && location.pathname === waitPathChangeRef.current) {
+    if (waitPathChangeRef.current && pathname === waitPathChangeRef.current) {
       waitPathChangeRef.current = null;
       hardResetTop();
       requestAnimationFrame(hardResetTop);
@@ -190,12 +197,12 @@ export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }, hold);
       timersRef.current.push(t1);
     }
-  }, [location.pathname]);
+  }, [pathname]);
 
   const navigateWithTransition = useCallback(
     (to: string, opts?: { burstFromEl?: HTMLElement | null }) => {
       const targetPath = to.split('#')[0] || '/';
-      if (targetPath === location.pathname && !to.includes('#')) {
+      if (targetPath === pathname && !to.includes('#')) {
         lenisRef.current?.scrollTo(0, { duration: 0.9 });
         return;
       }
@@ -243,7 +250,7 @@ export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           setLoaderLeaving(false);
           setLoaderPre(false);
           setLoaderVisible(true);
-          navigate(targetPath);
+          router.push(targetPath);
 
           const fade = burst.animate([{ opacity: 1 }, { opacity: 0 }], {
             duration: 260,
@@ -265,12 +272,12 @@ export const TransitionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         });
 
         const tNav = window.setTimeout(() => {
-          navigate(targetPath);
+          router.push(targetPath);
         }, 380);
         timersRef.current.push(tNav);
       }
     },
-    [location.pathname, navigate, pickSceneBg]
+    [pathname, router, pickSceneBg]
   );
 
   // Intercept internal <a> clicks globally so EVERY Link automatically triggers the reference transition

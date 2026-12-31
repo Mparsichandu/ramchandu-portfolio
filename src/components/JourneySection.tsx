@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { EDUCATION_CARD, EXPERIENCE_CARD } from '../data/portfolio';
 import { GlyphText, RevealHeading } from './GlyphText';

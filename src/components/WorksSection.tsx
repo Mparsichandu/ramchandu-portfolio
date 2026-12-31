@@ -1,8 +1,11 @@
+'use client';
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Search, ArrowUpRight, Lock, Sparkles } from 'lucide-react';
-import { PROJECTS, Project } from '../data/portfolio';
-import { useAppTransition } from '../context/TransitionContext';
+import { CHROMATIC_POSTERS, ILLUSTRATIONS, PROJECTS, Project } from '@/data/portfolio';
+import { useAppTransition } from '@/context/TransitionContext';
 import { GlyphText, RevealHeading } from './GlyphText';
 import { IllustrationsGallery } from './IllustrationsGallery';
 import { ChromaticGallery } from './ChromaticGallery';
@@ -25,7 +28,7 @@ function easeInOutCubic(t: number) {
 }
 
 export const WorksSection: React.FC = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { scrollTo } = useAppTransition();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const barWrapRef = useRef<HTMLDivElement | null>(null);
@@ -209,13 +212,42 @@ export const WorksSection: React.FC = () => {
             <GlyphText text="My works" />
           </RevealHeading>
           <p className="wsb-head-hint">
-            Scroll smoothly to search &amp; explore each case study — or click any project tab.
+            Subdivided into Case Studies, Chromatic Editions, and Ink Portraits — scroll through
+            each interactive stage below.
           </p>
+        </div>
+
+        {/* Clean Work Sub-Section Jump Bar */}
+        <div className="work-subnav" role="navigation" aria-label="Work sub-sections">
+          <button
+            type="button"
+            className="work-subpill active"
+            onClick={() => scrollTo('#work-cases')}
+          >
+            <span className="mono">03.1</span>
+            <span>Case Studies ({PROJECTS.length})</span>
+          </button>
+          <button
+            type="button"
+            className="work-subpill"
+            onClick={() => scrollTo('#work-chromatic')}
+          >
+            <span className="mono">03.2</span>
+            <span>Chromatic Editions ({CHROMATIC_POSTERS.length})</span>
+          </button>
+          <button
+            type="button"
+            className="work-subpill"
+            onClick={() => scrollTo('#work-ink')}
+          >
+            <span className="mono">03.3</span>
+            <span>Ink Portraits ({ILLUSTRATIONS.length})</span>
+          </button>
         </div>
       </div>
 
-      {/* Tall native sticky scroll track — zero pin-spacer flicker */}
-      <div ref={trackRef} className="wsb-track" aria-label="Interactive scroll-driven project showcase">
+      {/* Sub-Section 03.1: Tall native sticky scroll track — zero pin-spacer flicker */}
+      <div id="work-cases" ref={trackRef} className="wsb-track" aria-label="Interactive scroll-driven project showcase">
         <div className="wsb-sticky">
           <div className="wrap wsb-stage">
             {/* Spotlight Search Bar */}
@@ -344,7 +376,7 @@ export const WorksSection: React.FC = () => {
                 <button
                   type="button"
                   className="wsb-preview"
-                  onClick={() => navigate(`/work/${activeProject.slug}`)}
+                  onClick={() => router.push(`/work/${activeProject.slug}`)}
                   aria-label={`Open ${activeProject.title} case study`}
                 >
                   <ProjectMockup slug={activeProject.slug} />
@@ -375,7 +407,7 @@ export const WorksSection: React.FC = () => {
 
                   <div className="wsb-actions">
                     <Link
-                      to={`/work/${activeProject.slug}`}
+                      href={`/work/${activeProject.slug}`}
                       className="pill pill-signal"
                     >
                       Case Study →
@@ -415,14 +447,14 @@ export const WorksSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Curated 7-Piece B&W Ink Portrait Illustrations Gallery */}
-      <IllustrationsGallery />
-
-      {/* Separate 5-Piece Full-Color Graphic Posters Gallery (Project 06) */}
+      {/* Sub-Section 03.2: Chromatic Editions (21 Full-Color Posters, Wallpapers & Prints) — Three.js 3D Curved Stage */}
       <ChromaticGallery />
 
+      {/* Sub-Section 03.3: Ink Portraits (7 B&W Ink Busts) — Three.js 3D Curved Stage */}
+      <IllustrationsGallery />
+
       <div className="wrap works-foot">
-        <Link to="/work" className="pill pill-lg pill-solid">
+        <Link href="/work" className="pill pill-lg pill-solid">
           <span>See every project</span>
           <span className="pill-arrow slide-r">→</span>
         </Link>

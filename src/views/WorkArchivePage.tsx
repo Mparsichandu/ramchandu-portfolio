@@ -1,11 +1,13 @@
+'use client';
+
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ContactFooter } from '../components/ContactFooter';
-import { Glyph } from '../components/Glyphs';
-import { ProjectMockup } from '../components/ProjectMockups';
-import { PROJECTS, ProjectCategory } from '../data/portfolio';
-import { useRevealObserver } from '../hooks/useReveal';
-import { useSeo } from '../hooks/useSeo';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ContactFooter } from '@/components/ContactFooter';
+import { Glyph } from '@/components/Glyphs';
+import { ProjectMockup } from '@/components/ProjectMockups';
+import { PROJECTS, ProjectCategory } from '@/data/portfolio';
+import { useRevealObserver } from '@/hooks/useReveal';
 
 const FILTERS: ('All' | ProjectCategory)[] = [
   'All',
@@ -19,14 +21,8 @@ const FILTERS: ('All' | ProjectCategory)[] = [
 
 export const WorkArchivePage: React.FC = () => {
   const [filter, setFilter] = useState<'All' | ProjectCategory>('All');
-  const navigate = useNavigate();
+  const router = useRouter();
   useRevealObserver(`archive-${filter}`);
-  useSeo({
-    title: 'Projects & Case Studies — Ram Chandu | UI/UX Designer',
-    description:
-      'Explore 6 UI/UX case studies and visual design projects by Mudedla Parsi Ram Chandu covering mobile-first redesigns, SaaS onboarding, Figma design systems, wireframes, and full-color graphic poster editions.',
-    path: '/work',
-  });
 
   const items = useMemo(() => {
     if (filter === 'All') return PROJECTS;
@@ -85,7 +81,7 @@ export const WorkArchivePage: React.FC = () => {
                   type="button"
                   className="pg-card-media"
                   style={{ width: '100%', cursor: 'pointer' }}
-                  onClick={() => navigate(`/work/${p.slug}`)}
+                  onClick={() => router.push(`/work/${p.slug}`)}
                   aria-label={`Open ${p.title} case study`}
                 >
                   <ProjectMockup slug={p.slug} />
@@ -108,7 +104,7 @@ export const WorkArchivePage: React.FC = () => {
                   </span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  <Link to={`/work/${p.slug}`} className="pill pill-signal">
+                  <Link href={`/work/${p.slug}`} className="pill pill-signal">
                     Read Case Study →
                   </Link>
                   {p.figmaUrl && (

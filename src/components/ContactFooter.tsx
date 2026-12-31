@@ -1,7 +1,9 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useAppTransition } from '../context/TransitionContext';
-import { PROFILE } from '../data/portfolio';
+import Link from 'next/link';
+import { useAppTransition } from '@/context/TransitionContext';
+import { PROFILE } from '@/data/portfolio';
 import { GlyphText, RevealHeading } from './GlyphText';
 
 const HI_LINES = ['Hi there! ✦', "Let's design! ✦", 'Open to talk! ✦'];
@@ -81,7 +83,7 @@ export const ContactFooter: React.FC = () => {
               <button type="button" className="pill pill-lg pill-signal" onClick={handleCopyEmail}>
                 {copied ? 'Email copied ✓' : 'Copy email'}
               </button>
-              <Link to="/inquire" data-burst="true" className="pill pill-lg pill-line">
+              <Link href="/inquire" data-burst="true" className="pill pill-lg pill-line">
                 <span>Send project details</span>
                 <span className="pill-arrow slide-r">→</span>
               </Link>

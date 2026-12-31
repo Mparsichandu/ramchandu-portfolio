@@ -3304,6 +3304,588 @@
   color: var(--muted);
 }
 
+/* =====================================================================
+ * Work Sub-Section Jump Bar (`03.1 · Case Studies` | `03.2` | `03.3`)
+ * ===================================================================== */
+.work-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(16px, 2vw, 24px);
+}
+
+.work-subpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 240, 232, 0.16);
+  background: rgba(242, 240, 232, 0.04);
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.24s ease;
+}
+
+.work-subpill .mono {
+  font-size: 0.7rem;
+  color: var(--signal);
+}
+
+.work-subpill:hover,
+.work-subpill.active {
+  background: rgba(199, 255, 62, 0.14);
+  border-color: rgba(199, 255, 62, 0.58);
+  color: #f4f2ea;
+}
+
+/* =====================================================================
+ * Three.js WebGL 3D Curved Gallery Stage (`03.2` & `03.3`)
+ * ===================================================================== */
+.chro-wrap-3d,
+.illu-wrap-3d {
+  margin-top: clamp(56px, 7vw, 96px);
+  padding-top: clamp(48px, 6vw, 80px);
+  border-top: 1px solid var(--grid);
+}
+
+.tg-root {
+  margin-top: clamp(12px, 1.8vw, 22px);
+}
+
+.tg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: clamp(12px, 1.8vw, 20px);
+}
+
+.tg-toolbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tg-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tg-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 240, 232, 0.14);
+  background: rgba(242, 240, 232, 0.04);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.tg-filter-btn sup {
+  font-size: 0.62rem;
+  color: var(--signal);
+  top: 0;
+}
+
+.tg-filter-btn:hover {
+  border-color: rgba(199, 255, 62, 0.45);
+  color: var(--fg);
+}
+
+.tg-filter-btn.active {
+  background: #f4f2ea;
+  border-color: #f4f2ea;
+  color: #10110f;
+  font-weight: 700;
+}
+
+.tg-filter-btn.active sup {
+  color: #3f5700;
+}
+
+.tg-sub-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+
+.tg-mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(242, 240, 232, 0.05);
+  border: 1px solid rgba(242, 240, 232, 0.12);
+}
+
+.tg-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tg-mode-btn.active {
+  background: var(--signal);
+  color: #10110f;
+  font-weight: 700;
+}
+
+/* Tall sticky scroll track driving Three.js curved arc */
+.tg-track {
+  position: relative;
+  width: 100%;
+}
+
+.tg-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-top: 86px;
+  padding-bottom: 16px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 45%, rgba(199, 255, 62, 0.06) 0%, transparent 72%),
+    var(--bg);
+}
+
+.tg-stage-inner {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 1.5vh, 16px);
+}
+
+.tg-canvas-shell {
+  position: relative;
+  width: 100%;
+  height: clamp(290px, calc(100svh - 270px), 470px);
+  border-radius: 26px;
+  border: 1px solid rgba(242, 240, 232, 0.11);
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.035) 0%, rgba(12, 13, 11, 0.92) 78%);
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.48);
+}
+
+.tg-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.tg-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.tg-stage-badge {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 17, 15, 0.78);
+  border: 1px solid rgba(199, 255, 62, 0.34);
+  color: var(--signal);
+  font-size: 0.6rem;
+  letter-spacing: 0.09em;
+  pointer-events: none;
+}
+
+.tg-nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 240, 232, 0.22);
+  background: rgba(16, 17, 15, 0.8);
+  backdrop-filter: blur(8px);
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: all 0.22s ease;
+}
+
+.tg-nav-arrow.prev {
+  left: 16px;
+}
+
+.tg-nav-arrow.next {
+  right: 16px;
+}
+
+.tg-nav-arrow:hover:not(:disabled) {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #10110f;
+}
+
+.tg-nav-arrow:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+/* CSS 3D fallback if WebGL is unavailable */
+.tg-css3d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tg-css3d-card {
+  position: absolute;
+  height: 80%;
+  max-width: 78%;
+  padding: 0;
+  border: 1px solid rgba(242, 240, 232, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #141512;
+  cursor: pointer;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.2s ease;
+}
+
+.tg-css3d-card.paper {
+  background: #ffffff;
+}
+
+.tg-css3d-card.inverted {
+  background: #0d0e0c;
+}
+
+.tg-css3d-card.inverted img {
+  filter: invert(1) contrast(1.08);
+  mix-blend-mode: screen;
+}
+
+.tg-css3d-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Active Artwork Metadata Bar */
+.tg-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 20px;
+  background: #141512;
+  border: 1px solid rgba(242, 240, 232, 0.12);
+}
+
+.tg-hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tg-hud-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tg-hud-count {
+  font-size: 0.72rem;
+  color: var(--signal);
+  font-weight: 600;
+}
+
+.tg-hud-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(242, 240, 232, 0.08);
+  color: #f4f2ea;
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tg-hud-size {
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.tg-hud-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.1rem, 1.8vw, 1.48rem);
+  color: var(--fg);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.tg-hud-style {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.tg-hud-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.tg-hud-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tg-hud-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.tg-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tg-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.78rem;
+}
+
+.tg-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.tg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: rgba(242, 240, 232, 0.22);
+  cursor: pointer;
+  transition: all 0.24s ease;
+}
+
+.tg-dot.active {
+  width: 26px;
+  background: var(--signal);
+}
+
+/* Grid View Mode */
+.tg-grid-view {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: clamp(14px, 1.8vw, 22px);
+  padding-bottom: 12px;
+}
+
+.tg-grid-card {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 20px;
+  background: #141512;
+  border: 1px solid rgba(242, 240, 232, 0.11);
+  transition: transform 0.3s ease, border-color 0.24s ease;
+}
+
+.tg-grid-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(199, 255, 62, 0.55);
+}
+
+.tg-grid-media {
+  position: relative;
+  width: 100%;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: #1a1b18;
+  cursor: zoom-in;
+}
+
+.tg-grid-media.paper {
+  background: #ffffff;
+}
+
+.tg-grid-media.inverted {
+  background: #0d0e0c;
+}
+
+.tg-grid-media.inverted img {
+  filter: invert(1) contrast(1.08);
+  mix-blend-mode: screen;
+}
+
+.tg-grid-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tg-grid-tag {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(16, 17, 15, 0.8);
+  color: #f4f2ea;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+}
+
+.tg-grid-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 4px 4px;
+}
+
+.tg-grid-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tg-grid-title-row strong {
+  font-size: 0.86rem;
+  color: var(--fg);
+  line-height: 1.25;
+}
+
+.tg-grid-style {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.tg-grid-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tg-grid-dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.66rem;
+  color: var(--signal);
+  text-decoration: none;
+}
+
+.tg-lb-panel {
+  width: min(760px, 100%);
+}
+
+.tg-lb-frame {
+  width: 100%;
+  max-height: 68svh;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0d0e0c;
+  display: grid;
+  place-items: center;
+}
+
+.tg-lb-frame.paper {
+  background: #ffffff;
+}
+
+.tg-lb-frame.inverted {
+  background: #0d0e0c;
+}
+
+.tg-lb-frame.inverted img {
+  filter: invert(1) contrast(1.08);
+  mix-blend-mode: screen;
+}
+
+.tg-lb-frame img {
+  max-width: 100%;
+  max-height: 68svh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .tg-canvas-shell {
+    height: clamp(270px, 46svh, 360px);
+  }
+  .tg-nav-arrow {
+    width: 36px;
+    height: 36px;
+  }
+  .tg-hud {
+    padding: 12px 14px;
+  }
+}
+
 /* =========================================================
    10. Labs / Journey (Experience & Education) Section
    ========================================================= */

@@ -1,7 +1,10 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { useAppTransition } from '../context/TransitionContext';
-import { PROFILE } from '../data/portfolio';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAppTransition } from '@/context/TransitionContext';
+import { PROFILE } from '@/data/portfolio';
 import { Glyph } from './Glyphs';
 
 interface Particle {
@@ -19,7 +22,7 @@ export const Header: React.FC = () => {
   const [boopCount, setBoopCount] = useState(0);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [particles, setParticles] = useState<Particle[]>([]);
-  const location = useLocation();
+  const pathname = usePathname() || '/';
   const { navigateWithTransition, scrollTo } = useAppTransition();
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [pathname]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen || avatarOpen ? 'hidden' : '';
@@ -51,7 +54,7 @@ export const Header: React.FC = () => {
 
   const goSection = (hash: string) => {
     setMenuOpen(false);
-    if (location.pathname !== '/') {
+    if (pathname !== '/') {
       navigateWithTransition('/');
       setTimeout(() => scrollTo(hash), 680);
     } else {
@@ -96,7 +99,7 @@ export const Header: React.FC = () => {
                 style={{ objectPosition: 'center center' }}
               />
             </button>
-            <Link to="/" className="mark-link">
+            <Link href="/" className="mark-link">
               {PROFILE.brandPrefix}
               <span className="mark-dot">.</span>
               <span className="mark-ext">{PROFILE.brandExt}</span>
@@ -104,7 +107,7 @@ export const Header: React.FC = () => {
           </div>
 
           <div className="top-actions">
-            <Link to="/inquire" data-burst="true" className="pill pill-signal pill-cta-pulse">
+            <Link href="/inquire" data-burst="true" className="pill pill-signal pill-cta-pulse">
               Let&apos;s design it
             </Link>
             <button
@@ -128,7 +131,7 @@ export const Header: React.FC = () => {
         <div className="menu-grid">
           <ul className="menu-links">
             <li>
-              <Link to="/work">
+              <Link href="/work">
                 <span className="menu-link-left">
                   <span className="n">01</span>
                   <span className="lbl">Work</span>
@@ -168,7 +171,7 @@ export const Header: React.FC = () => {
               </button>
             </li>
             <li>
-              <Link to="/inquire" data-burst="true">
+              <Link href="/inquire" data-burst="true">
                 <span className="menu-link-left">
                   <span className="n">05</span>
                   <span className="lbl">Inquire</span>

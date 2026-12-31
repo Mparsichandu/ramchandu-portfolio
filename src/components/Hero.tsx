@@ -1,9 +1,11 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useAppTransition } from '../context/TransitionContext';
-import { PROFILE } from '../data/portfolio';
+import { useAppTransition } from '@/context/TransitionContext';
+import { PROFILE } from '@/data/portfolio';
 import { Glyph } from './Glyphs';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -284,7 +286,7 @@ export const Hero: React.FC = () => {
               <span>View selected work</span>
               <span className="pill-arrow rot-135">↗</span>
             </button>
-            <Link to="/inquire" data-burst="true" className="pill pill-lg pill-line">
+            <Link href="/inquire" data-burst="true" className="pill pill-lg pill-line">
               Tell me about your project or role
             </Link>
           </div>

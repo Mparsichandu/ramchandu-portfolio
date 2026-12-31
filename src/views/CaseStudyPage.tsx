@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ContactFooter } from '../components/ContactFooter';
-import { Glyph } from '../components/Glyphs';
-import { ProjectMockup } from '../components/ProjectMockups';
-import { PROJECTS } from '../data/portfolio';
-import { useRevealObserver } from '../hooks/useReveal';
-import { useSeo } from '../hooks/useSeo';
+'use client';
 
-export const CaseStudyPage: React.FC = () => {
-  const { slug } = useParams();
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ContactFooter } from '@/components/ContactFooter';
+import { Glyph } from '@/components/Glyphs';
+import { ProjectMockup } from '@/components/ProjectMockups';
+import { PROJECTS } from '@/data/portfolio';
+import { useRevealObserver } from '@/hooks/useReveal';
+
+export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [zoomImg, setZoomImg] = useState<{ src?: string; caption?: string } | null>(null);
 
   useEffect(() => {
@@ -27,29 +27,23 @@ export const CaseStudyPage: React.FC = () => {
   const next = PROJECTS[(idx + 1) % PROJECTS.length];
 
   useRevealObserver(`case-${project.slug}`);
-  useSeo({
-    title: `${project.title} — Case Study | Ram Chandu`,
-    description: `${project.summary} Designed by Mudedla Parsi Ram Chandu (${project.role}).`,
-    path: `/work/${project.slug}`,
-    image: project.image.startsWith('/images/projects/') ? project.image : undefined,
-  });
 
   return (
     <>
       <main className="page-shell">
         <div className="wrap">
           <div className="cs-topbar">
-            <Link to="/work" className="pill pill-line">
+            <Link href="/work" className="pill pill-line">
               ← All work
             </Link>
             <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
               Case {project.index} / 0{PROJECTS.length}
             </span>
             <div style={{ display: 'flex', gap: 10 }}>
-              <Link to={`/work/${prev.slug}`} className="pill pill-line">
+              <Link href={`/work/${prev.slug}`} className="pill pill-line">
                 ← {prev.shortTitle}
               </Link>
-              <Link to={`/work/${next.slug}`} className="pill pill-signal">
+              <Link href={`/work/${next.slug}`} className="pill pill-signal">
                 {next.shortTitle} →
               </Link>
             </div>
@@ -313,7 +307,7 @@ export const CaseStudyPage: React.FC = () => {
           <div className="cs-section">
             <span className="cs-sec-label">{project.gallery?.length ? '06' : '05'} / All Case Studies</span>
             <div className="cs-sec-body">
-              <Link to={`/work/${next.slug}`} className="pill pill-lg pill-solid">
+              <Link href={`/work/${next.slug}`} className="pill pill-lg pill-solid">
                 <span>Next: {next.title}</span>
                 <span className="pill-arrow slide-r">→</span>
               </Link>
@@ -321,7 +315,7 @@ export const CaseStudyPage: React.FC = () => {
                 {PROJECTS.map((p) => (
                   <Link
                     key={p.slug}
-                    to={`/work/${p.slug}`}
+                    href={`/work/${p.slug}`}
                     className={`pill ${p.slug === project.slug ? 'pill-signal' : 'pill-line'}`}
                   >
                     {p.index} · {p.shortTitle}
