@@ -299,8 +299,9 @@ export function createColophonTexture(
 }
 
 /**
- * Draws an artwork onto an editorial archival book page texture asynchronously
- * (handles 3:4 posters, 16:9 laptop wallpapers, 9:16 phone lockscreens, 1:1 prints & ink busts!)
+ * Draws an artwork 100% FULL-BLEED edge-to-edge across the entire book page!
+ * Zero white A4 margins, zero sticker boxes — crops tightly into derived framed
+ * prints/wallpapers so EVERY SINGLE page looks like a rich edge-to-edge coffee-table plate.
  */
 export function drawArtworkPageTexture(
   tex: THREE.CanvasTexture,
@@ -314,113 +315,134 @@ export function drawArtworkPageTexture(
   const darkPage = isInk ? inverted : false;
 
   const paintBase = (img?: HTMLImageElement) => {
-    ctx.fillStyle = darkPage ? '#0e0f0d' : '#f4f1ea';
+    ctx.fillStyle = darkPage ? '#0c0d0a' : isInk ? '#f7f6f2' : '#11120f';
     ctx.fillRect(0, 0, TW, TH);
 
-    // Subtle hairline editorial frame
-    ctx.strokeStyle = darkPage ? 'rgba(242,240,232,0.12)' : 'rgba(16,17,15,0.1)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(48, 48, TW - 96, TH - 96);
-
-    // Top metadata header (generous side padding clear of spine gutter!)
-    const padX = 96;
-    ctx.font = '500 22px "IBM Plex Mono", monospace';
-    ctx.fillStyle = darkPage ? '#c7ff3e' : '#3f5700';
-    ctx.textAlign = 'left';
-    ctx.fillText(`PLATE ${art.index}`, padX, 108);
-
-    ctx.fillStyle = darkPage ? 'rgba(242,240,232,0.52)' : 'rgba(16,17,15,0.52)';
-    ctx.textAlign = 'right';
-    ctx.fillText(art.sizeLabel.toUpperCase(), TW - padX, 108);
-
-    // Artwork bounding frame preserving true native aspect ratio!
-    const fx = padX;
-    const fy = 140;
-    const fw = TW - padX * 2;
-    const fh = 980;
-
     if (img) {
-      const ratio = img.width / Math.max(1, img.height);
-      let dw = fw;
-      let dh = dw / ratio;
-      if (dh > fh) {
-        dh = fh;
-        dw = dh * ratio;
+      // Determine tight inner source crop for derived framed editions (removes baked-in mats/borders!)
+      let sx = 0;
+      let sy = 0;
+      let sw = img.width;
+      let sh = img.height;
+
+      if (art.id.startsWith('chro-square-')) {
+        // square-01..04.jpg have cotton-paper mats around center plate
+        sx = img.width * 0.115;
+        sy = img.height * 0.09;
+        sw = img.width * 0.77;
+        sh = img.height * 0.74;
+      } else if (
+        art.id === 'chro-laptop-03' ||
+        art.id === 'chro-laptop-04' ||
+        art.id === 'chro-laptop-05'
+      ) {
+        // Widescreen ambient editions have centered vertical poster inside navy/bronze mat
+        sx = img.width * 0.32;
+        sy = img.height * 0.085;
+        sw = img.width * 0.36;
+        sh = img.height * 0.83;
+      } else if (
+        art.id === 'chro-phone-03' ||
+        art.id === 'chro-phone-04' ||
+        art.id === 'chro-phone-05' ||
+        art.id === 'chro-phone-06'
+      ) {
+        // Mobile lockscreen editions have centered poster below clock space
+        sx = img.width * 0.058;
+        sy = img.height * 0.258;
+        sw = img.width * 0.884;
+        sh = img.height * 0.674;
       }
-      const dx = fx + (fw - dw) / 2;
-      const dy = fy + (fh - dh) / 2;
+
+      // Compute full-bleed edge-to-edge COVER rect filling 100% of 1024x1368!
+      const srcRatio = sw / Math.max(1, sh);
+      const dstRatio = TW / TH;
+      let drawSx = sx;
+      let drawSy = sy;
+      let drawSw = sw;
+      let drawSh = sh;
+      if (srcRatio > dstRatio) {
+        drawSw = sh * dstRatio;
+        drawSx = sx + (sw - drawSw) * 0.5;
+      } else {
+        drawSh = sw / dstRatio;
+        drawSy = sy + (sh - drawSh) * 0.5;
+      }
 
       ctx.save();
-      if (!darkPage && !isInk) {
-        ctx.shadowColor = 'rgba(16, 17, 15, 0.22)';
-        ctx.shadowBlur = 28;
-        ctx.shadowOffsetY = 12;
-      }
       if (isInk && inverted) {
-        // Real inverted white-ink-on-obsidian directly baked into page canvas
         ctx.filter = 'invert(1) contrast(1.08)';
-        ctx.drawImage(img, dx, dy, dw, dh);
-        ctx.filter = 'none';
-      } else {
-        ctx.drawImage(img, dx, dy, dw, dh);
       }
+      ctx.drawImage(img, drawSx, drawSy, drawSw, drawSh, 0, 0, TW, TH);
+      ctx.filter = 'none';
       ctx.restore();
     } else {
-      ctx.fillStyle = darkPage ? '#1a1b18' : '#e6e2d8';
-      ctx.fillRect(fx, fy + 80, fw, fh - 160);
+      const gr = ctx.createLinearGradient(0, 0, TW, TH);
+      gr.addColorStop(0, darkPage ? '#161714' : '#242520');
+      gr.addColorStop(1, darkPage ? '#0c0d0a' : '#141512');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, TW, TH);
     }
 
-    // Bottom caption & palette dots
-    ctx.strokeStyle = darkPage ? 'rgba(242,240,232,0.12)' : 'rgba(16,17,15,0.12)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(padX, 1168);
-    ctx.lineTo(TW - padX, 1168);
-    ctx.stroke();
+    // High-contrast bottom gradient scrim ONLY along bottom strip for crisp readable captions
+    const isLightInk = isInk && !inverted;
+    if (!isLightInk) {
+      const botGrad = ctx.createLinearGradient(0, TH * 0.72, 0, TH);
+      botGrad.addColorStop(0, 'rgba(10,11,9,0)');
+      botGrad.addColorStop(0.58, 'rgba(10,11,9,0.72)');
+      botGrad.addColorStop(1, 'rgba(10,11,9,0.92)');
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, TH * 0.72, TW, TH * 0.28);
+    } else {
+      const botGrad = ctx.createLinearGradient(0, TH * 0.74, 0, TH);
+      botGrad.addColorStop(0, 'rgba(247,246,242,0)');
+      botGrad.addColorStop(0.56, 'rgba(247,246,242,0.82)');
+      botGrad.addColorStop(1, 'rgba(247,246,242,0.96)');
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, TH * 0.74, TW, TH * 0.26);
+    }
+
+    // Minimalist floating bottom caption clear of spine crease
+    const padL = side === 'right' ? 92 : 60;
+    const padR = side === 'left' ? 92 : 60;
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = darkPage ? '#f4f2ea' : '#10110f';
-    ctx.font = '700 35px "General Sans", sans-serif';
-    ctx.fillText(art.title, padX, 1222);
+    ctx.fillStyle = isLightInk ? '#2a3d00' : '#c7ff3e';
+    ctx.font = '600 20px "IBM Plex Mono", monospace';
+    ctx.fillText(`${art.index} · ${art.sizeLabel.toUpperCase()}`, padL, TH - 102);
 
-    ctx.fillStyle = darkPage ? 'rgba(242,240,232,0.58)' : 'rgba(16,17,15,0.6)';
-    ctx.font = '400 23px "General Sans", sans-serif';
-    const sub = art.style.length > 42 ? `${art.style.slice(0, 40)}…` : art.style;
-    ctx.fillText(sub, padX, 1264);
+    ctx.fillStyle = isLightInk ? '#10110f' : '#f4f2ea';
+    ctx.font = '700 34px "General Sans", sans-serif';
+    ctx.fillText(art.title, padL, TH - 60);
 
-    // Palette dots on right
+    // Tiny pigment swatch dots bottom-right
     if (art.palette && art.palette.length > 0) {
       art.palette.forEach((hex, idx) => {
         ctx.fillStyle = hex;
         ctx.beginPath();
-        ctx.arc(TW - padX - (art.palette!.length - 1 - idx) * 30, 1218, 10, 0, Math.PI * 2);
+        ctx.arc(TW - padR - (art.palette!.length - 1 - idx) * 28, TH - 68, 9, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = darkPage ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.18)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
       });
-    } else {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = darkPage ? '#c7ff3e' : '#3f5700';
-      ctx.font = '500 20px "IBM Plex Mono", monospace';
-      ctx.fillText(art.tag.toUpperCase(), TW - padX, 1218);
     }
 
-    // Subtle book spine crease shading
+    // Realistic book spine gutter crease shading
     const spGrad =
       side === 'left'
-        ? ctx.createLinearGradient(TW - 88, 0, TW, 0)
-        : ctx.createLinearGradient(0, 0, 88, 0);
+        ? ctx.createLinearGradient(TW - 92, 0, TW, 0)
+        : ctx.createLinearGradient(0, 0, 92, 0);
     if (side === 'left') {
       spGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      spGrad.addColorStop(1, 'rgba(0,0,0,0.26)');
+      spGrad.addColorStop(1, 'rgba(0,0,0,0.34)');
       ctx.fillStyle = spGrad;
-      ctx.fillRect(TW - 88, 0, 88, TH);
+      ctx.fillRect(TW - 92, 0, 92, TH);
     } else {
-      spGrad.addColorStop(0, 'rgba(0,0,0,0.26)');
+      spGrad.addColorStop(0, 'rgba(0,0,0,0.34)');
       spGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = spGrad;
-      ctx.fillRect(0, 0, 88, TH);
+      ctx.fillRect(0, 0, 92, TH);
     }
 
     tex.needsUpdate = true;

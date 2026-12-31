@@ -3509,50 +3509,110 @@
   white-space: nowrap;
 }
 
-/* Exact Wawa Sensei Bottom Pill Pagination Bar */
+/* Right-Side Hover Pill Drawer for Page Numbers (replaces bottom pagination!) */
+.book-side-drawer {
+  position: absolute;
+  right: clamp(12px, 2.2vw, 28px);
+  top: clamp(56px, 22%, 140px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.book-side-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 255, 62, 0.36);
+  background: rgba(16, 17, 15, 0.86);
+  backdrop-filter: blur(12px);
+  color: #f4f2ea;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.44);
+  transition: border-color 0.22s ease, background 0.22s ease, color 0.22s ease;
+}
+
+.book-side-trigger svg {
+  color: var(--signal);
+}
+
+.book-side-drawer:hover .book-side-trigger,
+.book-side-drawer.open .book-side-trigger {
+  border-color: var(--signal);
+  background: #181a16;
+}
+
+.book-side-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px;
+  min-width: 78px;
+  border-radius: 18px;
+  border: 1px solid rgba(242, 240, 232, 0.14);
+  background: rgba(16, 17, 15, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.6);
+  max-height: 310px;
+  overflow-y: auto;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-side-drawer:hover .book-side-panel,
+.book-side-drawer.open .book-side-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.book-side-num {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: rgba(242, 240, 232, 0.78);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.book-side-num:hover {
+  background: rgba(199, 255, 62, 0.16);
+  color: #f4f2ea;
+}
+
+.book-side-num.active {
+  background: var(--signal);
+  color: #10110f;
+  font-weight: 700;
+}
+
+/* Minimal Controls Strip below book (no bottom numbers / back cover!) */
 .book-controls {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 6px;
   position: relative;
   z-index: 3;
-}
-
-.book-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 100%;
-}
-
-.book-pill {
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(242, 240, 232, 0.16);
-  background: rgba(16, 17, 15, 0.56);
-  color: rgba(242, 240, 232, 0.85);
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.24s ease;
-}
-
-.book-pill:hover {
-  border-color: #f4f2ea;
-  color: #f4f2ea;
-}
-
-.book-pill.active {
-  background: #f4f2ea;
-  border-color: #f4f2ea;
-  color: #10110f;
-  font-weight: 700;
 }
 
 /* Active Spread Plate Quick Inspect & Download Bar */

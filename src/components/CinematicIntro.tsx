@@ -58,9 +58,15 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
 
   const [phase, setPhase] = useState<'kinetic' | 'hero'>('kinetic');
   const doneRef = useRef(false);
+  const leavingRef = useRef(leaving);
   const particleStartRef = useRef<number | null>(null);
+  const startParticlesRef = useRef<(() => void) | null>(null);
   const pointerRef = useRef({ x: -9999, y: -9999, active: false });
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+
+  useEffect(() => {
+    leavingRef.current = leaving;
+  }, [leaving]);
 
   const finish = useCallback(() => {
     if (doneRef.current) return;
@@ -87,7 +93,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
     let particles: Particle[] = [];
 
     const setupSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = window.innerWidth;
       const h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -100,6 +106,17 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
 
     const { w: initW, h: initH } = setupSize();
 
+    // 6 pre-allocated color/alpha buckets -> ZERO per-particle GC allocations & 6 draw calls/frame!
+    const BUCKET_STYLES = [
+      'rgba(242, 240, 232, 0.42)',
+      'rgba(242, 240, 232, 0.72)',
+      'rgba(242, 240, 232, 0.96)',
+      'rgba(199, 255, 62, 0.48)',
+      'rgba(199, 255, 62, 0.78)',
+      'rgba(199, 255, 62, 0.98)',
+    ];
+    const buckets: Particle[][] = [[], [], [], [], [], []];
+
     const samplePortrait = (img: HTMLImageElement, viewW: number, viewH: number) => {
       const off = document.createElement('canvas');
       const isMobile = viewW < 640;
@@ -110,8 +127,8 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
       const sw = img.width * 0.8;
       const sh = img.height * 0.96;
 
-      // Higher density sampling for razor-sharp stipple portrait like video 00:11.5
-      const sampleW = isMobile ? 112 : 178;
+      // Balanced halftone density (~2.5k–3.8k crisp dots -> silky 60fps everywhere!)
+      const sampleW = isMobile ? 74 : 112;
       const sampleH = Math.round(sampleW * (sh / sw));
       off.width = sampleW;
       off.height = sampleH;
@@ -142,7 +159,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
           if (nx < 0.14 && ny < 0.82 && ny > 0.34) continue;
 
           const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-          if (lum < 0.105) continue;
+          if (lum < 0.115) continue;
 
           // Edge contrast boost so glasses, hair wisps, eyebrows & smile pop sharply
           let edge = 0;
@@ -155,32 +172,32 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
             const lR = (data[idxR] + data[idxR + 1] + data[idxR + 2]) / 765;
             const lU = (data[idxU] + data[idxU + 1] + data[idxU + 2]) / 765;
             const lD = (data[idxD] + data[idxD + 1] + data[idxD + 2]) / 765;
-            edge = Math.min(1, (Math.abs(lR - lL) + Math.abs(lD - lU)) * 2.5);
+            edge = Math.min(1, (Math.abs(lR - lL) + Math.abs(lD - lU)) * 2.6);
           }
 
-          const score = Math.min(1, Math.pow(lum, 0.84) * 0.9 + edge * 0.68);
-          const keepProb = score > 0.16 ? 0.34 + score * 0.62 : 0.1;
+          const score = Math.min(1, Math.pow(lum, 0.85) * 0.9 + edge * 0.7);
+          const keepProb = score > 0.18 ? 0.36 + score * 0.62 : 0.08;
           if (Math.random() > keepProb) continue;
 
           // Soft bottom torso dissolve behind giant PORTFOLIO
           if (ny > 0.86 && Math.random() > (1 - ny) / 0.14) continue;
 
-          // Slight organic stipple jitter like video halftone portrait
-          const jx = (Math.random() - 0.5) * 2.1;
-          const jy = (Math.random() - 0.5) * 2.1;
+          const jx = (Math.random() - 0.5) * 2.0;
+          const jy = (Math.random() - 0.5) * 2.0;
           const tx = ox + ((px + (py % 2) * 0.5) / sampleW) * targetW + jx;
           const ty = oy + (py / sampleH) * targetH + jy;
 
-          // Narrow vertical rising dust plume (exact match to frames 00:09.0 -> 00:10.5)
           const colSpread = (Math.random() - 0.5) * (isMobile ? 160 : 320);
           const colX = cx + colSpread * (0.28 + Math.random() * 0.72);
           const colY = viewH * (0.14 + Math.random() * 0.72);
 
-          // Majority crisp warm cream stipple (#f2f0e8) with delicate electric-lime edge rim (#c7ff3e)
           const isLime =
             (edge > 0.34 && Math.random() < 0.36) ||
             (lum > 0.74 && Math.random() < 0.12) ||
             Math.random() < 0.05;
+
+          const size = (isMobile ? 1.85 : 2.15) + score * (isMobile ? 1.4 : 1.7);
+          const alpha = Math.min(1, 0.32 + score * 0.68) * (ny > 0.78 ? 1 - (ny - 0.78) * 2.9 : 1);
 
           out.push({
             x: colX,
@@ -191,15 +208,15 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
             colY,
             vx: 0,
             vy: 0,
-            r: (isMobile ? 0.72 : 0.82) + score * (isMobile ? 0.92 : 1.05),
-            alpha: Math.min(1, 0.28 + score * 0.72) * (ny > 0.78 ? 1 - (ny - 0.78) * 2.9 : 1),
+            r: size,
+            alpha,
             phaseOffset: Math.random() * Math.PI * 2,
-            driftSpeed: 0.9 + Math.random() * 1.4,
+            driftSpeed: 1.0 + Math.random() * 1.4,
             swirlAngle: Math.random() * Math.PI * 2,
-            swirlRad: 26 + Math.random() * (isMobile ? 120 : 210),
+            swirlRad: 24 + Math.random() * (isMobile ? 100 : 175),
             isLime,
-            // Earlier particles lock from top/center downward between t=1.6s and t=3.2s
-            settleStart: 1.15 + Math.random() * 1.25 + (1 - ny) * 0.35,
+            // Much snappier render-in: locks briskly between 0.35s and 1.25s!
+            settleStart: 0.35 + Math.random() * 0.65 + (1 - ny) * 0.25,
           });
         }
       }
@@ -234,65 +251,59 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
       t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
     const tick = (now: number) => {
-      if (!alive) return;
+      if (!alive || leavingRef.current) return;
       raf = requestAnimationFrame(tick);
 
       const startedAt = particleStartRef.current;
+      if (startedAt === null || particles.length === 0) return;
+
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
 
-      if (startedAt === null || particles.length === 0) return;
-
       const t = (now - startedAt) / 1000;
       const ptr = pointerRef.current;
+      const h88 = h * 0.88;
+      const h04 = h * 0.04;
+
+      for (let b = 0; b < 6; b++) buckets[b].length = 0;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
-        // Stage A (0.0s -> p.settleStart): shimmering rising tornado dust column (00:08.5 -> 00:10.5)
         if (t < p.settleStart) {
-          const dustFade = Math.min(1, Math.max(0, (t - p.phaseOffset * 0.08) / 0.55));
+          const dustFade = Math.min(1, Math.max(0, (t - p.phaseOffset * 0.06) / 0.35));
           if (dustFade <= 0) continue;
-          const swirlX =
-            Math.sin(t * p.driftSpeed + p.swirlAngle) * p.swirlRad * 0.42;
-          const riseY = ((p.colY - t * 48 * p.driftSpeed) % (h * 0.88) + h * 0.88) % (h * 0.88) + h * 0.04;
+          const swirlX = Math.sin(t * p.driftSpeed + p.swirlAngle) * p.swirlRad * 0.38;
           p.x = p.colX + swirlX;
-          p.y = riseY;
-          ctx.fillStyle = p.isLime
-            ? `rgba(199, 255, 62, ${(dustFade * 0.42).toFixed(3)})`
-            : `rgba(242, 240, 232, ${(dustFade * 0.34).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 0.9, 0, Math.PI * 2);
-          ctx.fill();
+          p.y = (((p.colY - t * 62 * p.driftSpeed) % h88) + h88) % h88 + h04;
+          buckets[p.isLime ? 3 : 0].push(p);
           continue;
         }
 
-        // Stage B (converge magnetically into sharp portrait across 1.15s)
-        const conv = Math.min(1, (t - p.settleStart) / 1.15);
+        const conv = Math.min(1, (t - p.settleStart) / 0.72);
         const e = easeInOutCubic(conv);
 
         if (conv < 1) {
           const vortexFade = Math.pow(1 - conv, 1.7);
-          const ang = p.swirlAngle + (1 - conv) * 3.8;
-          const wx = Math.cos(ang) * p.swirlRad * 0.5 * vortexFade;
-          const wy = Math.sin(ang) * p.swirlRad * 0.25 * vortexFade;
-          p.x = p.x + (p.tx + wx - p.x) * (0.08 + e * 0.22);
-          p.y = p.y + (p.ty + wy - p.y) * (0.08 + e * 0.22);
+          const ang = p.swirlAngle + (1 - conv) * 3.2;
+          const wx = Math.cos(ang) * p.swirlRad * 0.44 * vortexFade;
+          const wy = Math.sin(ang) * p.swirlRad * 0.22 * vortexFade;
+          p.x += (p.tx + wx - p.x) * (0.14 + e * 0.26);
+          p.y += (p.ty + wy - p.y) * (0.14 + e * 0.26);
         } else {
-          // Live floating micro-shimmer + smooth mouse stardust repulsion!
-          const floatX = Math.sin(t * 1.1 + p.phaseOffset) * 0.45;
-          const floatY = Math.cos(t * 0.95 + p.phaseOffset) * 0.45;
-          let fx = (p.tx + floatX - p.x) * 0.16;
-          let fy = (p.ty + floatY - p.y) * 0.16;
+          const floatX = Math.sin(t * 1.1 + p.phaseOffset) * 0.4;
+          const floatY = Math.cos(t * 0.95 + p.phaseOffset) * 0.4;
+          let fx = (p.tx + floatX - p.x) * 0.18;
+          let fy = (p.ty + floatY - p.y) * 0.18;
 
           if (ptr.active) {
             const dx = p.x - ptr.x;
             const dy = p.y - ptr.y;
             const distSq = dx * dx + dy * dy;
-            if (distSq < 9200 && distSq > 1) {
+            if (distSq < 8800 && distSq > 1) {
               const dist = Math.sqrt(distSq);
-              const force = (1 - dist / 96) * 5.0;
+              const force = (1 - dist / 94) * 5.2;
               fx += (dx / dist) * force;
               fy += (dy / dist) * force;
             }
@@ -304,20 +315,36 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
           p.y += p.vy;
         }
 
-        ctx.fillStyle = p.isLime
-          ? `rgba(199, 255, 62, ${p.alpha.toFixed(3)})`
-          : `rgba(242, 240, 232, ${p.alpha.toFixed(3)})`;
+        const level = p.alpha > 0.72 ? 2 : p.alpha > 0.44 ? 1 : 0;
+        buckets[(p.isLime ? 3 : 0) + level].push(p);
+      }
+
+      // Draw all ~3,000 stipple dots in just 6 GPU-batched fill() calls!
+      for (let b = 0; b < 6; b++) {
+        const list = buckets[b];
+        if (list.length === 0) continue;
+        ctx.fillStyle = BUCKET_STYLES[b];
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          const s = p.r;
+          ctx.rect(p.x - s * 0.5, p.y - s * 0.5, s, s);
+        }
         ctx.fill();
       }
     };
 
-    raf = requestAnimationFrame(tick);
+    // Only spin up the RAF loop when hero particle phase begins (zero wasted frames in 0..8s!)
+    startParticlesRef.current = () => {
+      if (!raf && alive) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
 
     return () => {
       alive = false;
-      cancelAnimationFrame(raf);
+      startParticlesRef.current = null;
+      if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerleave', onLeave);
@@ -663,6 +690,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ onComplete, leav
         () => {
           setPhase('hero');
           particleStartRef.current = performance.now();
+          startParticlesRef.current?.();
         },
         undefined,
         8.2
