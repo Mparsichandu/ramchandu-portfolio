@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://ramchandu.pages.dev'),
   title: 'Ram Chandu — UI/UX Designer | Mudedla Parsi Ram Chandu Portfolio',
   description:
-    'Portfolio of Mudedla Parsi Ram Chandu — UI/UX Designer & Computer Science graduate (2026) from Trichy, India. Case studies in mobile UX, SaaS onboarding, Figma design systems, wireframing, developer handoff, and Three.js graphic illustration editions.',
+    'Portfolio of Mudedla Parsi Ram Chandu — UI/UX Designer & Computer Science graduate (2026) based in Madhapur, Hyderabad, India. Case studies in mobile UX, SaaS onboarding, Figma design systems, wireframing, developer handoff, and Three.js visual artbooks.',
   keywords: [
     'Ram Chandu',
     'Mudedla Parsi Ram Chandu',
@@ -22,7 +22,8 @@ export const metadata: Metadata = {
     'Product Designer',
     'Figma Design Systems',
     'UX Researcher',
-    'Trichy',
+    'Hyderabad',
+    'Madhapur',
     'India',
     'SoundSync',
     'StoreLens',
@@ -100,8 +101,8 @@ const JSON_LD = {
       telephone: '+91-9361921485',
       address: {
         '@type': 'PostalAddress',
-        addressLocality: 'Tiruchirappalli',
-        addressRegion: 'Tamil Nadu',
+        addressLocality: 'Madhapur, Hyderabad',
+        addressRegion: 'Telangana',
         addressCountry: 'IN',
       },
       alumniOf: {

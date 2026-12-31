@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ContactFooter } from '@/components/ContactFooter';
 import { Glyph } from '@/components/Glyphs';
 import { ProjectMockup } from '@/components/ProjectMockups';
@@ -9,24 +10,59 @@ import { PROJECTS } from '@/data/portfolio';
 import { useRevealObserver } from '@/hooks/useReveal';
 
 export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
-  const [zoomImg, setZoomImg] = useState<{ src?: string; caption?: string } | null>(null);
-
-  useEffect(() => {
-    if (!zoomImg) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomImg(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [zoomImg]);
-
   const idx = PROJECTS.findIndex((p) => p.slug === slug);
   const project = PROJECTS[idx >= 0 ? idx : 0];
   const isIllustration = project.categories.includes('Illustration');
   const prev = PROJECTS[(idx - 1 + PROJECTS.length) % PROJECTS.length];
   const next = PROJECTS[(idx + 1) % PROJECTS.length];
 
+  // Clean image-only viewer list (NOT book style!) for hero + gallery mockups
+  const viewerImages = useMemo(() => {
+    const list: { src: string; caption: string; bg?: string }[] = [];
+    if (project.gallery && project.gallery.length > 0) {
+      project.gallery.forEach((g) => list.push({ src: g.src, caption: g.caption, bg: g.bg }));
+    } else if (project.image.startsWith('/images/projects/')) {
+      list.push({ src: project.image, caption: project.title, bg: project.coverBg });
+    }
+    return list;
+  }, [project]);
+
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
+  const [imgScale, setImgScale] = useState(1);
+  const [imgPan, setImgPan] = useState({ x: 0, y: 0 });
+  const dragRef = React.useRef({ active: false, sx: 0, sy: 0, px: 0, py: 0 });
+
+  useEffect(() => {
+    if (zoomIndex === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setZoomIndex(null);
+        setImgScale(1);
+        setImgPan({ x: 0, y: 0 });
+      }
+      if (e.key === 'ArrowRight' && viewerImages.length > 1) {
+        setImgScale(1);
+        setImgPan({ x: 0, y: 0 });
+        setZoomIndex((i) => (i === null ? 0 : (i + 1) % viewerImages.length));
+      }
+      if (e.key === 'ArrowLeft' && viewerImages.length > 1) {
+        setImgScale(1);
+        setImgPan({ x: 0, y: 0 });
+        setZoomIndex((i) => (i === null ? 0 : (i - 1 + viewerImages.length) % viewerImages.length));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [zoomIndex, viewerImages.length]);
+
   useRevealObserver(`case-${project.slug}`);
+
+  const activeZoom = zoomIndex !== null ? viewerImages[zoomIndex] : null;
 
   return (
     <>
@@ -119,12 +155,22 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
 
           <div
             className="cs-hero-img"
-            onClick={() => setZoomImg({ src: project.image.startsWith('/images/projects/') ? project.image : undefined, caption: project.title })}
+            onClick={() => {
+              if (viewerImages.length > 0) {
+                setImgScale(1);
+                setImgPan({ x: 0, y: 0 });
+                setZoomIndex(0);
+              }
+            }}
             role="button"
             tabIndex={0}
-            aria-label="Zoom project visual preview"
+            aria-label="Open full-screen image viewer"
             onKeyDown={(e) => {
-              if (e.key === 'Enter') setZoomImg({ src: project.image.startsWith('/images/projects/') ? project.image : undefined, caption: project.title });
+              if (e.key === 'Enter' && viewerImages.length > 0) {
+                setImgScale(1);
+                setImgPan({ x: 0, y: 0 });
+                setZoomIndex(0);
+              }
             }}
           >
             <ProjectMockup slug={project.slug} />
@@ -220,7 +266,7 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
           {project.gallery && project.gallery.length > 0 && (
             <div className="cs-section">
               <span className="cs-sec-label">
-                {project.isLiveFigma ? '04 / Figma Screens' : '04 / Poster Plates'}
+                {project.isLiveFigma ? '04 / Mockups & Screens' : '04 / Poster Plates'}
               </span>
               <div className="cs-sec-body">
                 <div
@@ -232,11 +278,15 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
                     gap: 18,
                   }}
                 >
-                  {project.gallery.map((g) => (
+                  {project.gallery.map((g, gIdx) => (
                     <button
                       key={g.src}
                       type="button"
-                      onClick={() => setZoomImg({ src: g.src, caption: g.caption })}
+                      onClick={() => {
+                        setImgScale(1);
+                        setImgPan({ x: 0, y: 0 });
+                        setZoomIndex(gIdx);
+                      }}
                       style={{
                         textAlign: 'left',
                         borderRadius: 18,
@@ -250,13 +300,13 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
                     >
                       <div
                         style={{
-                          aspectRatio: isIllustration ? '3 / 4' : '4 / 3',
+                          aspectRatio: isIllustration ? '3 / 4' : '16 / 10',
                           minHeight: 0,
-                          background: g.bg ?? '#1a1b18',
+                          background: g.bg ?? '#10110f',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          padding: isIllustration ? 0 : 10,
+                          padding: isIllustration ? 0 : 8,
                           overflow: 'hidden',
                         }}
                       >
@@ -327,38 +377,133 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
         </div>
       </main>
 
-      {zoomImg && (
+      {/* Clean Full-Screen Zoomable Image-Only Lightbox (NOT book style!) */}
+      {activeZoom && zoomIndex !== null && (
         <div
-          className="lightbox"
+          className="cs-img-viewer"
           role="dialog"
           aria-modal="true"
-          aria-label="Expanded project mockup"
-          onClick={() => setZoomImg(null)}
+          aria-label="Full-screen project image viewer"
+          onClick={() => {
+            setZoomIndex(null);
+            setImgScale(1);
+            setImgPan({ x: 0, y: 0 });
+          }}
         >
-          {zoomImg.src ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <img
-                src={zoomImg.src}
-                alt={zoomImg.caption ?? project.title}
-                style={{
-                  maxWidth: 'min(1160px, 94vw)',
-                  maxHeight: '82vh',
-                  objectFit: 'contain',
-                  background: isIllustration ? '#141512' : '#ececec',
-                  borderRadius: isIllustration ? 16 : 0,
+          <div className="civ-topbar" onClick={(e) => e.stopPropagation()}>
+            <span className="mono civ-count">
+              {String(zoomIndex + 1).padStart(2, '0')} / {String(viewerImages.length).padStart(2, '0')}
+            </span>
+            <div className="civ-acts">
+              <button
+                type="button"
+                className="mr-ico-btn"
+                onClick={() => {
+                  setImgScale((s) => {
+                    if (s > 1) {
+                      setImgPan({ x: 0, y: 0 });
+                      return 1;
+                    }
+                    return 2;
+                  });
                 }}
-              />
-              {zoomImg.caption && (
-                <span style={{ color: 'var(--fg)', fontSize: '0.9rem', textAlign: 'center' }}>
-                  {zoomImg.caption}
-                </span>
-              )}
+                aria-label={imgScale > 1 ? 'Zoom out' : 'Zoom in'}
+              >
+                {imgScale > 1 ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+              </button>
+              <button
+                type="button"
+                className="mr-ico-btn close"
+                onClick={() => {
+                  setZoomIndex(null);
+                  setImgScale(1);
+                  setImgPan({ x: 0, y: 0 });
+                }}
+                aria-label="Close image viewer"
+              >
+                <X size={17} />
+              </button>
             </div>
-          ) : (
-            <div style={{ width: 'min(1040px, 92vw)', aspectRatio: '4 / 3', borderRadius: 24, overflow: 'hidden' }}>
-              <ProjectMockup slug={project.slug} />
-            </div>
-          )}
+          </div>
+
+          <div
+            className={`civ-stage ${imgScale > 1 ? 'zoomed' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setImgScale((s) => {
+                if (s > 1) {
+                  setImgPan({ x: 0, y: 0 });
+                  return 1;
+                }
+                return 2;
+              });
+            }}
+            onPointerDown={(e) => {
+              if (imgScale <= 1) return;
+              e.stopPropagation();
+              dragRef.current = {
+                active: true,
+                sx: e.clientX,
+                sy: e.clientY,
+                px: imgPan.x,
+                py: imgPan.y,
+              };
+              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!dragRef.current.active) return;
+              setImgPan({
+                x: dragRef.current.px + (e.clientX - dragRef.current.sx),
+                y: dragRef.current.py + (e.clientY - dragRef.current.sy),
+              });
+            }}
+            onPointerUp={() => {
+              dragRef.current.active = false;
+            }}
+          >
+            <img
+              src={activeZoom.src}
+              alt={activeZoom.caption}
+              draggable={false}
+              style={{
+                transform: `translate3d(${imgPan.x}px, ${imgPan.y}px, 0) scale(${imgScale})`,
+              }}
+            />
+          </div>
+
+          <div className="civ-foot" onClick={(e) => e.stopPropagation()}>
+            {viewerImages.length > 1 && (
+              <button
+                type="button"
+                className="mr-nav-btn"
+                onClick={() => {
+                  setImgScale(1);
+                  setImgPan({ x: 0, y: 0 });
+                  setZoomIndex((zoomIndex - 1 + viewerImages.length) % viewerImages.length);
+                }}
+                aria-label="Previous image"
+              >
+                <ChevronLeft size={16} />
+                <span className="mono">Prev</span>
+              </button>
+            )}
+            <span className="civ-cap">{activeZoom.caption}</span>
+            {viewerImages.length > 1 && (
+              <button
+                type="button"
+                className="mr-nav-btn next"
+                onClick={() => {
+                  setImgScale(1);
+                  setImgPan({ x: 0, y: 0 });
+                  setZoomIndex((zoomIndex + 1) % viewerImages.length);
+                }}
+                aria-label="Next image"
+              >
+                <span className="mono">Next</span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+          </div>
         </div>
       )}
 

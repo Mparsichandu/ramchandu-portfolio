@@ -5,7 +5,18 @@ import Link from 'next/link';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { ArrowUpRight, BookOpen, Contrast, FileText } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Contrast,
+  Expand,
+  FileText,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { CHROMATIC_POSTERS, ILLUSTRATIONS } from '@/data/portfolio';
 import { ARTWORK_NOTES } from '@/data/artbookNotes';
 import {
@@ -23,10 +34,10 @@ import {
 // Real hardcover coffee-table monograph geometry & weighted cotton-rag physics
 const PAGE_WIDTH = 1.28;
 const PAGE_HEIGHT = 1.71;
-const PAGE_DEPTH = 0.0068; // Realistic thick stack across 22 leaves with zero clipping
+const PAGE_DEPTH = 0.0068;
 const PAGE_SEGMENTS = 30;
 const SEGMENT_WIDTH = PAGE_WIDTH / PAGE_SEGMENTS;
-const TURN_DURATION_MS = 920; // Silky weighted real-book turn cadence
+const TURN_DURATION_MS = 920;
 
 function openSlope(u: number): number {
   return 0.24 * (1 - u / 0.36) * Math.exp(-u * 1.65);
@@ -74,29 +85,20 @@ type LeafSide =
   | { kind: 'details'; art: BookArtwork };
 
 interface BookLeafSpec {
-  front: LeafSide; // Faces viewer when on RIGHT stack
-  back: LeafSide;  // Faces viewer when on LEFT stack
+  front: LeafSide;
+  back: LeafSide;
 }
 
-/**
- * Editorial Monograph Pairing:
- * Every single spread `k` (1..N) displays:
- *   LEFT  page = Full-bleed Artwork `k`
- *   RIGHT page = Color Rationale, Structure & Concept Details for Artwork `k`
- * Zero artworks hidden on the back jacket!
- */
 function buildMonographLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
   const leaves: BookLeafSpec[] = [];
   const n = artworks.length;
   if (n === 0) return leaves;
 
-  // Leaf 0: Front Hardcover | Artwork 01 (left of spread 01)
   leaves.push({
     front: { kind: 'front-cover' },
     back: { kind: 'art', art: artworks[0] },
   });
 
-  // Middle leaves: Details k (right of spread k) | Artwork k+1 (left of spread k+1)
   for (let i = 1; i < n; i++) {
     leaves.push({
       front: { kind: 'details', art: artworks[i - 1] },
@@ -104,7 +106,6 @@ function buildMonographLeaves(artworks: BookArtwork[]): BookLeafSpec[] {
     });
   }
 
-  // Final leaf N: Details N (right of spread N) | Obsidian Back Hardcover Jacket
   leaves.push({
     front: { kind: 'details', art: artworks[n - 1] },
     back: { kind: 'back-cover' },
@@ -152,6 +153,12 @@ export const ThreeBookShowcase: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shouldMountGL, setShouldMountGL] = useState(false);
 
+  // Full-Screen Unfolding Monograph Reader State (synced live with 3D book!)
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [readerFlipDir, setReaderFlipDir] = useState<'none' | 'next' | 'prev'>('none');
+  const [readerZoom, setReaderZoom] = useState(1);
+  const [readerPan, setReaderPan] = useState({ x: 0, y: 0 });
+
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const activeVolRef = useRef<'chromatic' | 'ink'>('chromatic');
@@ -159,6 +166,13 @@ export const ThreeBookShowcase: React.FC = () => {
   const volMapRef = useRef<Partial<Record<'chromatic' | 'ink', VolumeRuntime>>>({});
   const triggerTextRef = useRef<HTMLSpanElement | null>(null);
   const pagesRef = useRef<{ chromatic: number; ink: number }>({ chromatic: 0, ink: 0 });
+  const dragPanRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
+    active: false,
+    sx: 0,
+    sy: 0,
+    px: 0,
+    py: 0,
+  });
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -247,6 +261,9 @@ export const ThreeBookShowcase: React.FC = () => {
   );
   const maxSpread = vol.artworks.length;
   const currentPage = pages[activeVolId];
+  const readerArt =
+    currentPage >= 1 && currentPage <= maxSpread ? vol.artworks[currentPage - 1] : null;
+  const isLightReader = activeVolId === 'ink' && !inkInverted;
 
   const syncTriggerLabel = (volId: 'chromatic' | 'ink', p: number, maxP: number) => {
     const node = triggerTextRef.current;
@@ -257,11 +274,13 @@ export const ThreeBookShowcase: React.FC = () => {
         : `${String(p).padStart(2, '0')}/${String(maxP).padStart(2, '0')}`;
   };
 
-  // ZERO-LAG instant switch inside ONE persistent WebGL scene
   const switchVolume = (id: 'chromatic' | 'ink') => {
     if (id === activeVolRef.current) return;
     activeVolRef.current = id;
     setDrawerOpen(false);
+    setReaderOpen(false);
+    setReaderZoom(1);
+    setReaderPan({ x: 0, y: 0 });
     setActiveVolId(id);
     const ch = volMapRef.current.chromatic;
     const ik = volMapRef.current.ink;
@@ -272,16 +291,54 @@ export const ThreeBookShowcase: React.FC = () => {
   };
 
   const jumpToPage = (p: number) => {
+    const clamped = Math.max(0, Math.min(maxSpread, p));
     const rt = volMapRef.current[activeVolRef.current];
     if (rt) {
-      rt.targetPage = Math.max(0, Math.min(rt.maxSpread, p));
+      rt.targetPage = clamped;
     }
-    pagesRef.current[activeVolRef.current] = p;
-    setPages((prev) => ({ ...prev, [activeVolRef.current]: p }));
+    pagesRef.current[activeVolRef.current] = clamped;
+    setPages((prev) => ({ ...prev, [activeVolRef.current]: clamped }));
     setDrawerOpen(false);
   };
 
-  // Instant polarity repaint for Ink Portraits (both artwork + editorial dossier right page!)
+  const stepReader = (dir: 'prev' | 'next') => {
+    const nextIdx =
+      dir === 'next'
+        ? currentPage >= maxSpread
+          ? 1
+          : currentPage + 1
+        : currentPage <= 1
+          ? maxSpread
+          : currentPage - 1;
+    setReaderZoom(1);
+    setReaderPan({ x: 0, y: 0 });
+    setReaderFlipDir(dir);
+    jumpToPage(nextIdx);
+    window.setTimeout(() => setReaderFlipDir('none'), 360);
+  };
+
+  // Lock body scroll & keyboard navigation inside full-screen unfolding reader
+  useEffect(() => {
+    if (!readerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setReaderOpen(false);
+        setReaderZoom(1);
+        setReaderPan({ x: 0, y: 0 });
+      }
+      if (e.key === 'ArrowRight') stepReader('next');
+      if (e.key === 'ArrowLeft') stepReader('prev');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  });
+
+  // Instant polarity repaint for Ink Portraits
   useEffect(() => {
     inkInvertedRef.current = inkInverted;
     const inkRt = volMapRef.current.ink;
@@ -330,7 +387,6 @@ export const ThreeBookShowcase: React.FC = () => {
     scene.environment = envTex;
     scene.environmentIntensity = 0.35;
 
-    // Slightly closer framing so both left artwork and right design notes read effortlessly!
     const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 50);
     camera.position.set(0, 0.3, 3.62);
 
@@ -518,7 +574,6 @@ export const ThreeBookShowcase: React.FC = () => {
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
-    // Silky velocity-smoothed Manual Page Grab & Corner-Peel Interaction
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const dragState = {
@@ -551,7 +606,6 @@ export const ThreeBookShowcase: React.FC = () => {
       return hits[0].object.userData.pageIndex as number;
     };
 
-    // Gentle progressive cascading timing so opening/closing feels unhurried & realistic
     const scheduleStep = (v: VolumeRuntime) => {
       if (v.stepTimer !== null || (dragState.active && dragState.volId === v.id)) return;
       if (v.delayedPage === v.targetPage) return;
@@ -680,7 +734,6 @@ export const ThreeBookShowcase: React.FC = () => {
       if (!moved) {
         nextStop = openedAtStart ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
       } else if (!openedAtStart) {
-        // Easier effortless commit past 30% across the spine
         nextStop = smoothProgress > 0.3 ? Math.min(v.maxSpread, leafIdx + 1) : leafIdx;
       } else {
         nextStop = smoothProgress < 0.7 ? leafIdx : Math.min(v.maxSpread, leafIdx + 1);
@@ -714,7 +767,6 @@ export const ThreeBookShowcase: React.FC = () => {
       const v = volMapRef.current[activeVolRef.current];
       if (!v) return;
 
-      // Silky cursor-coupled inertia smoothing on manual drag
       if (dragState.active) {
         dragState.smoothProgress = damp(
           dragState.smoothProgress,
@@ -732,7 +784,6 @@ export const ThreeBookShowcase: React.FC = () => {
         v.delayedPage === 0 && (!isDraggingThis || dragState.smoothProgress < 0.12);
       const targetFloatX = isClosedFront ? -PAGE_WIDTH * 0.48 : 0.0;
       v.floatGroup.position.y = Math.sin(elapsed * 0.95) * 0.028 + 0.02;
-      // Graceful slow gliding recenter while opening/closing the hardcover!
       v.floatGroup.position.x = damp(v.floatGroup.position.x, targetFloatX, 3.2, dt);
 
       v.runtimes.forEach((rt) => {
@@ -778,7 +829,6 @@ export const ThreeBookShowcase: React.FC = () => {
         const archScale = bookClosed && !isDragged ? 0 : Math.max(0, 1 - turningTime * 0.88);
         const turnSign = Math.sign(targetRotation || 1);
 
-        // Weighted, calm, silky real-book hinge damping (5.4 resting, 15 dragged)
         rt.group.rotation.y = damp(
           rt.group.rotation.y,
           targetRotation,
@@ -799,7 +849,6 @@ export const ThreeBookShowcase: React.FC = () => {
                 : openSlope(u) - openSlope(prevU);
 
           const restingRotY = -openSign * archScale * deltaArch;
-          // Rich soft organic cotton-paper drape (~27° gentle curve mid-turn!)
           const turnFlexY = -turnSign * turningTime * 0.024 * Math.sin(u * Math.PI);
           const turnTwistX =
             (turnSign * 0.011 + peelBias * 0.015) * turningTime * Math.sin(u * Math.PI);
@@ -846,6 +895,17 @@ export const ThreeBookShowcase: React.FC = () => {
       renderer.dispose();
     };
   }, [shouldMountGL, volumes, leavesByVol]);
+
+  // Artwork zoom/pan handlers inside Full-Screen Reader
+  const toggleReaderZoom = () => {
+    setReaderZoom((z) => {
+      if (z > 1) {
+        setReaderPan({ x: 0, y: 0 });
+        return 1;
+      }
+      return 2;
+    });
+  };
 
   return (
     <section
@@ -933,56 +993,265 @@ export const ThreeBookShowcase: React.FC = () => {
           aria-label={`${vol.title} interactive 3D book`}
         />
 
-        {/* Compact Bouncy Right-Side Floating Pill Drawer */}
-        <aside
-          className={`book-side-drawer ${drawerOpen ? 'open' : ''}`}
-          onMouseEnter={() => setDrawerOpen(true)}
-          onMouseLeave={() => setDrawerOpen(false)}
-          aria-label="Page jump menu"
-        >
-          <button
-            type="button"
-            className="book-side-trigger"
-            onClick={() => setDrawerOpen((o) => !o)}
-            aria-expanded={drawerOpen}
-            aria-label="Show page numbers"
-          >
-            <FileText size={11} aria-hidden="true" />
-            <span ref={triggerTextRef} className="mono">
-              {currentPage === 0
-                ? 'COVER'
-                : `${String(currentPage).padStart(2, '0')}/${String(maxSpread).padStart(2, '0')}`}
-            </span>
-          </button>
-
-          <div className="book-side-panel" role="tablist" aria-label="Jump to page">
+        {/* Compact Right-Side Floating Controls: View Button + Bouncy Page Drawer */}
+        <div className="book-side-rail">
+          {currentPage > 0 && (
             <button
               type="button"
-              role="tab"
-              aria-selected={currentPage === 0}
-              className={`book-side-num ${currentPage === 0 ? 'active' : ''}`}
-              onClick={() => jumpToPage(0)}
+              className="book-view-btn"
+              onClick={() => {
+                setReaderZoom(1);
+                setReaderPan({ x: 0, y: 0 });
+                setReaderOpen(true);
+              }}
+              aria-label="Open full-screen readable spread"
             >
-              Cover
+              <Expand size={12} aria-hidden="true" />
+              <span className="mono">View</span>
             </button>
-            {Array.from({ length: maxSpread }, (_, i) => {
-              const p = i + 1;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  role="tab"
-                  aria-selected={currentPage === p}
-                  className={`book-side-num ${currentPage === p ? 'active' : ''}`}
-                  onClick={() => jumpToPage(p)}
-                >
-                  {String(p).padStart(2, '0')}
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+          )}
+
+          <aside
+            className={`book-side-drawer ${drawerOpen ? 'open' : ''}`}
+            onMouseEnter={() => setDrawerOpen(true)}
+            onMouseLeave={() => setDrawerOpen(false)}
+            aria-label="Page jump menu"
+          >
+            <button
+              type="button"
+              className="book-side-trigger"
+              onClick={() => setDrawerOpen((o) => !o)}
+              aria-expanded={drawerOpen}
+              aria-label="Show page numbers"
+            >
+              <FileText size={11} aria-hidden="true" />
+              <span ref={triggerTextRef} className="mono">
+                {currentPage === 0
+                  ? 'COVER'
+                  : `${String(currentPage).padStart(2, '0')}/${String(maxSpread).padStart(2, '0')}`}
+              </span>
+            </button>
+
+            <div className="book-side-panel" role="tablist" aria-label="Jump to page">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentPage === 0}
+                className={`book-side-num ${currentPage === 0 ? 'active' : ''}`}
+                onClick={() => jumpToPage(0)}
+              >
+                Cover
+              </button>
+              {Array.from({ length: maxSpread }, (_, i) => {
+                const p = i + 1;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    role="tab"
+                    aria-selected={currentPage === p}
+                    className={`book-side-num ${currentPage === p ? 'active' : ''}`}
+                    onClick={() => jumpToPage(p)}
+                  >
+                    {String(p).padStart(2, '0')}
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
       </div>
+
+      {/* Full-Screen Unfolding Monograph Reader (Zoomable Art + Readable Matter + Live Flip!) */}
+      {readerOpen && readerArt && (
+        <div
+          className={`mono-reader ${isLightReader ? 'light' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${readerArt.title} full-screen view`}
+          onClick={() => {
+            setReaderOpen(false);
+            setReaderZoom(1);
+            setReaderPan({ x: 0, y: 0 });
+          }}
+        >
+          <div
+            className={`mono-reader-sheet ${readerFlipDir === 'next' ? 'flip-next' : readerFlipDir === 'prev' ? 'flip-prev' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Bar */}
+            <div className="mr-topbar">
+              <div className="mr-meta mono">
+                <span className="mr-plate">
+                  {vol.volLabel} · PLATE {readerArt.index} / {String(maxSpread).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="mr-top-actions">
+                {activeVolId === 'ink' && (
+                  <button
+                    type="button"
+                    className="mr-ico-btn"
+                    onClick={() => setInkInverted((v) => !v)}
+                    aria-label="Toggle dark/light ink mode"
+                  >
+                    <Contrast size={15} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="mr-ico-btn"
+                  onClick={toggleReaderZoom}
+                  aria-label={readerZoom > 1 ? 'Zoom out' : 'Zoom in artwork'}
+                >
+                  {readerZoom > 1 ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+                </button>
+                <button
+                  type="button"
+                  className="mr-ico-btn close"
+                  onClick={() => {
+                    setReaderOpen(false);
+                    setReaderZoom(1);
+                    setReaderPan({ x: 0, y: 0 });
+                  }}
+                  aria-label="Close full-screen reader"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            </div>
+
+            {/* Flat Unfolded Open Book Spread: Left Zoomable Art | Right Crisp Editorial Notes */}
+            <div className="mr-spread">
+              <div
+                className={`mr-art-pane ${readerZoom > 1 ? 'zoomed' : ''}`}
+                onClick={toggleReaderZoom}
+                onPointerDown={(e) => {
+                  if (readerZoom <= 1) return;
+                  e.stopPropagation();
+                  dragPanRef.current = {
+                    active: true,
+                    sx: e.clientX,
+                    sy: e.clientY,
+                    px: readerPan.x,
+                    py: readerPan.y,
+                  };
+                  (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (!dragPanRef.current.active) return;
+                  setReaderPan({
+                    x: dragPanRef.current.px + (e.clientX - dragPanRef.current.sx),
+                    y: dragPanRef.current.py + (e.clientY - dragPanRef.current.sy),
+                  });
+                }}
+                onPointerUp={() => {
+                  dragPanRef.current.active = false;
+                }}
+              >
+                <img
+                  src={readerArt.src}
+                  alt={readerArt.title}
+                  draggable={false}
+                  style={{
+                    transform: `translate3d(${readerPan.x}px, ${readerPan.y}px, 0) scale(${readerZoom})`,
+                    filter: activeVolId === 'ink' && inkInverted ? 'invert(1) contrast(1.08)' : 'none',
+                  }}
+                />
+              </div>
+
+              <div className="mr-spine" aria-hidden="true" />
+
+              <div className="mr-notes-pane">
+                <div className="mr-notes-head">
+                  <span className="mono mr-ratio">
+                    {(readerArt.note?.ratioNote ?? readerArt.sizeLabel).toUpperCase()}
+                  </span>
+                  <h4 className="mr-title">{readerArt.title}</h4>
+                  <span className="mono mr-tag">{readerArt.tag}</span>
+                </div>
+
+                <div className="mr-block">
+                  <h5 className="mono">
+                    {activeVolId === 'ink'
+                      ? '01 · Contrast & Ink Tone'
+                      : '01 · Why These Colors'}
+                  </h5>
+                  {readerArt.note?.palette && readerArt.note.palette.length > 0 ? (
+                    <div className="mr-swatches">
+                      {readerArt.note.palette.map((sw) => (
+                        <div key={sw.hex} className="mr-swatch">
+                          <i style={{ background: sw.hex }} />
+                          <div>
+                            <strong>{sw.name}</strong>
+                            <span className="mono">{sw.hex}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mr-swatches">
+                      {(inkInverted
+                        ? [
+                            { hex: '#0C0D0A', name: 'Obsidian Ground' },
+                            { hex: '#F4F2EA', name: 'Chalk Ink Line' },
+                          ]
+                        : [
+                            { hex: '#F7F6F2', name: 'Archival Paper' },
+                            { hex: '#10110F', name: 'Sumi Black Ink' },
+                          ]
+                      ).map((sw) => (
+                        <div key={sw.hex} className="mr-swatch">
+                          <i style={{ background: sw.hex }} />
+                          <div>
+                            <strong>{sw.name}</strong>
+                            <span className="mono">{sw.hex}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p>{readerArt.note?.whyColors ?? readerArt.style}</p>
+                </div>
+
+                <div className="mr-block">
+                  <h5 className="mono">02 · Structure &amp; Composition</h5>
+                  <p>{readerArt.note?.structure ?? readerArt.style}</p>
+                </div>
+
+                <div className="mr-block">
+                  <h5 className="mono">03 · Purpose &amp; Concept</h5>
+                  <p>{readerArt.note?.intent ?? readerArt.style}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Flip Controls inside Full-Screen Reader */}
+            <div className="mr-foot">
+              <button
+                type="button"
+                className="mr-nav-btn"
+                onClick={() => stepReader('prev')}
+                aria-label="Previous plate"
+              >
+                <ChevronLeft size={16} />
+                <span className="mono">Prev</span>
+              </button>
+              <span className="mono mr-count">
+                {String(currentPage).padStart(2, '0')} / {String(maxSpread).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                className="mr-nav-btn next"
+                onClick={() => stepReader('next')}
+                aria-label="Next plate"
+              >
+                <span className="mono">Next</span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

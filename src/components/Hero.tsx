@@ -278,7 +278,7 @@ export const Hero: React.FC = () => {
               letterSpacing="2.4"
             >
               <textPath href="#heroStampCircle" startOffset="0%">
-                OPEN FOR UI/UX ROLES ✳ TRICHY GMT+5:30 ✳
+                OPEN FOR UI/UX ROLES ✳ HYDERABAD, MADHAPUR · IST ✳
               </textPath>
             </text>
           </svg>
