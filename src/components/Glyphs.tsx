@@ -6,6 +6,9 @@ export type GlyphName =
   | 'clover'
   | 'pinwheel'
   | 'spark'
+  | 'pentool'
+  | 'layers'
+  | 'target'
   | 'globe'
   | 'burst'
   | 'tri'
@@ -55,8 +58,33 @@ export const Glyph: React.FC<GlyphProps> = ({ name, className = '' }) => {
       );
     case 'spark':
       return (
-        <svg viewBox="0 0 40 40" className={className} fill="currentColor" aria-hidden="true">
-          <path d="M20 2c1.2 10 8 16.8 18 18-10 1.2-16.8 8-18 18-1.2-10-8-16.8-18-18 10-1.2 16.8-8 18-18z" />
+        <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="20" cy="20" r="14" />
+          <polygon points="26.5,13.5 22.8,22.8 13.5,26.5 17.2,17.2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'pentool':
+      return (
+        <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M22 6l12 12-16 14-12-2 2-12L22 6z" />
+          <circle cx="20" cy="20" r="3" fill="currentColor" stroke="none" />
+          <line x1="6" y1="30" x2="17" y2="23" />
+        </svg>
+      );
+    case 'layers':
+      return (
+        <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="20,6 35,14 20,22 5,14" />
+          <polyline points="5,21 20,29 35,21" />
+          <polyline points="5,28 20,36 35,28" />
+        </svg>
+      );
+    case 'target':
+      return (
+        <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor" strokeWidth="3.2" aria-hidden="true">
+          <circle cx="20" cy="20" r="14" />
+          <circle cx="20" cy="20" r="7" />
+          <circle cx="20" cy="20" r="2.6" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'globe':

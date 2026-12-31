@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ArrowUpRight, Lock, Sparkles } from 'lucide-react';
+import { Search, ArrowUpRight, Lock } from 'lucide-react';
 import { CHROMATIC_POSTERS, ILLUSTRATIONS, PROJECTS, Project } from '@/data/portfolio';
 import { useAppTransition } from '@/context/TransitionContext';
 import { GlyphText, RevealHeading } from './GlyphText';
@@ -11,9 +11,13 @@ import { IllustrationsGallery } from './IllustrationsGallery';
 import { ChromaticGallery } from './ChromaticGallery';
 import { ProjectMockup } from './ProjectMockups';
 
+// Keep 03.1 Case Studies strictly focused on the 5 UI/UX Figma projects
+// (Chromatic Editions lives cleanly in its own dedicated 03.2 section below!)
+const CASE_STUDIES = PROJECTS.filter((p) => p.slug !== 'chromatic-editions');
+
 const SLICE_START = 0.1; // 0.00..0.10 = Search bar glides smoothly into focus at center
 const SLICE_END = 0.98;
-const SLICE_SPAN = (SLICE_END - SLICE_START) / PROJECTS.length;
+const SLICE_SPAN = (SLICE_END - SLICE_START) / CASE_STUDIES.length;
 
 function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));
@@ -50,8 +54,8 @@ export const WorksSection: React.FC = () => {
 
   const manualMatches = useMemo(() => {
     const q = manualQuery.trim().toLowerCase();
-    if (!q) return PROJECTS;
-    return PROJECTS.filter(
+    if (!q) return CASE_STUDIES;
+    return CASE_STUDIES.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.shortTitle.toLowerCase().includes(q) ||
@@ -117,10 +121,10 @@ export const WorksSection: React.FC = () => {
         return;
       }
 
-      // 5 smooth project slices
-      const idx = clamp(Math.floor((raw - SLICE_START) / SLICE_SPAN), 0, PROJECTS.length - 1);
+      // 5 smooth Figma case study slices
+      const idx = clamp(Math.floor((raw - SLICE_START) / SLICE_SPAN), 0, CASE_STUDIES.length - 1);
       const local = clamp((raw - SLICE_START - idx * SLICE_SPAN) / SLICE_SPAN, 0, 1);
-      const project = PROJECTS[idx];
+      const project = CASE_STUDIES[idx];
 
       if (idx !== prevIdxRef.current) {
         prevIdxRef.current = idx;
@@ -145,7 +149,7 @@ export const WorksSection: React.FC = () => {
 
       // Liquid open-in + blur-focus + smooth exit-out transitions!
       const openIn = easeOutQuint(clamp((local - 0.14) / 0.24, 0, 1));
-      const isLast = idx === PROJECTS.length - 1;
+      const isLast = idx === CASE_STUDIES.length - 1;
       const openOut = isLast ? 0 : easeInOutCubic(clamp((local - 0.84) / 0.16, 0, 1));
       const vis = clamp(openIn * (1 - openOut), 0, 1);
 
@@ -197,7 +201,7 @@ export const WorksSection: React.FC = () => {
     [scrollTo]
   );
 
-  const activeProject: Project = PROJECTS[activeIdx];
+  const activeProject: Project = CASE_STUDIES[activeIdx] ?? CASE_STUDIES[0];
   const showingManual = searchFocused;
 
   return (
@@ -225,7 +229,7 @@ export const WorksSection: React.FC = () => {
             onClick={() => scrollTo('#work-cases')}
           >
             <span className="mono">03.1</span>
-            <span>Case Studies ({PROJECTS.length})</span>
+            <span>Case Studies ({CASE_STUDIES.length})</span>
           </button>
           <button
             type="button"
@@ -307,11 +311,10 @@ export const WorksSection: React.FC = () => {
                 <span className={`wsb-status-pill ${isResultOpen ? 'open' : ''}`}>
                   {isTyping ? (
                     <span className="wsb-pill-inner">
-                      <Sparkles size={11} />
-                      Searching
+                      Searching…
                     </span>
                   ) : isResultOpen ? (
-                    `${activeProject.index} / 0${PROJECTS.length}`
+                    `${activeProject.index} / 0${CASE_STUDIES.length}`
                   ) : (
                     'Scroll ↓'
                   )}
@@ -327,7 +330,7 @@ export const WorksSection: React.FC = () => {
                     <div className="wsb-drop-empty">No matching project found.</div>
                   ) : (
                     manualMatches.map((p) => {
-                      const pIdx = PROJECTS.findIndex((x) => x.slug === p.slug);
+                      const pIdx = CASE_STUDIES.findIndex((x) => x.slug === p.slug);
                       return (
                         <button
                           key={p.slug}
@@ -429,7 +432,7 @@ export const WorksSection: React.FC = () => {
 
             {/* Clean Quick-Jump Tabs (bottom percentage/progress bar completely removed!) */}
             <div className="wsb-tabs" role="tablist" aria-label="Jump to project">
-              {PROJECTS.map((p, i) => (
+              {CASE_STUDIES.map((p, i) => (
                 <button
                   key={p.slug}
                   type="button"

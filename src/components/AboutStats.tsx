@@ -42,7 +42,7 @@ export const AboutStats: React.FC = () => {
 
           <div className="story">
             <p className="reveal-up" data-reveal>
-              <Glyph name="spark" className="emo-g spin-slow" />
+              <Glyph name="pentool" className="emo-g" />
               I&apos;m <strong>{PROFILE.shortName}</strong>!{' '}
               <Glyph name="clover" className="emo-g spin-med" /> I&apos;m a Computer Science
               graduate (2026) from Dhanalakshmi Srinivasan University, Trichy{' '}
@@ -80,7 +80,7 @@ export const AboutStats: React.FC = () => {
       <section className="sec state x" aria-label="Highlights and metrics">
         <div className="wrap">
           <div className="state-badge" aria-hidden="true">
-            <Glyph name="spark" className="gl spin-slow" />
+            <Glyph name="layers" className="gl state-badge-ico" />
           </div>
 
           <div className="state-grid">
@@ -92,7 +92,7 @@ export const AboutStats: React.FC = () => {
                 Projects. <Glyph name="dots" className="emo-g" />
               </span>
               <span className="st-line">
-                7 → 3 Taps. <Glyph name="spark" className="emo-g spin-slow" />
+                7 → 3 Taps. <Glyph name="target" className="emo-g" />
               </span>
             </RevealHeading>
 

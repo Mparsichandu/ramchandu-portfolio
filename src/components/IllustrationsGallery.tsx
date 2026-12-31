@@ -34,15 +34,15 @@ export const IllustrationsGallery: React.FC = () => {
         <div>
           <div className="sec-eyebrow" style={{ marginBottom: 10 }}>
             <span className="live-dot" />
-            <span>03.3 · Ink Portraits · Three.js 3D Gallery</span>
+            <span>03.3 · Ink Portraits</span>
           </div>
           <h3 className="illu-title">
             Ink Portraits<span>.</span>
           </h3>
           <p className="illu-sub">
-            A cohesive 7-piece black-and-white ink bust series driven by the same Three.js WebGL
-            curved stage. Toggle <strong>Obsidian Invert</strong> to flip the GLSL shader in
-            real time into crisp white-ink chalk on dark obsidian.
+            A cohesive 7-piece black-and-white ink bust series emerging seamlessly as you scroll.
+            Toggle <strong>Obsidian Invert</strong> to flip the plates into crisp white-ink chalk
+            on obsidian.
           </p>
         </div>
 
@@ -66,7 +66,7 @@ export const IllustrationsGallery: React.FC = () => {
         scrollPerItemVh={48}
         toolbarLeft={
           <span className="mono tg-sub-label">
-            7 MONOCHROME PLATES · REAL-TIME GLSL {inverted ? 'INVERT SHADER ON' : 'INK-ON-PAPER'}
+            7 MONOCHROME PLATES · {inverted ? 'CHALK-ON-OBSIDIAN' : 'INK-ON-PAPER'}
           </span>
         }
       />

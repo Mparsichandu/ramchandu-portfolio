@@ -7,8 +7,8 @@ import {
   ChevronRight,
   Download,
   Expand,
+  Layers,
   LayoutGrid,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useAppTransition } from '@/context/TransitionContext';
@@ -366,38 +366,43 @@ export const ThreeGalleryStage: React.FC<ThreeGalleryStageProps> = ({
         setActiveIdx(nearest);
       }
 
-      // Position planes along a graceful 3D curved gallery arc
+      // Deep seamless emergence: plates rise gently forward from inside the obsidian canvas
+      // instead of sliding across a framed side box!
       const isNarrow = container.clientWidth < 680;
-      const arcRadius = isNarrow ? 5.6 : 7.8;
-      const stepAngle = isNarrow ? 0.56 : 0.44;
+      const spreadX = isNarrow ? 1.15 : 1.95;
 
       meshes.forEach((mesh, idx) => {
         const delta = idx - smoothPosRef.current;
         const absD = Math.abs(delta);
-        const angle = delta * stepAngle;
 
-        const visible = absD < 3.15;
+        const visible = absD < 2.65;
         mesh.visible = visible;
         if (!visible) return;
 
-        const x = Math.sin(angle) * arcRadius;
-        const z = Math.cos(angle) * arcRadius - arcRadius + (absD < 0.8 ? (1 - absD) * 0.65 : 0);
-        const y = Math.sin(elapsed * 0.9 + idx * 0.7) * 0.035 - Math.min(0.45, absD * 0.08);
-        const focus = Math.max(0, 1 - absD * 0.9);
-        const scale = 0.78 + focus * 0.26;
-        const opacity = Math.max(0, Math.min(1, 1 - Math.max(0, absD - 1.3) * 0.58));
+        // Smooth organic arc that pulls plates out of the deep center background
+        const focus = Math.max(0, 1 - absD * 0.88);
+        const depthFade = Math.max(0, Math.min(1, 1 - absD * 0.56));
+        const easeDepth = 1 - Math.exp(-absD * 1.45);
+
+        const x = Math.sign(delta) * easeDepth * spreadX * (0.48 + Math.min(1, absD * 0.65));
+        // Incoming plates emerge upward from slightly below/deep within the theme
+        const y =
+          -delta * (isNarrow ? 0.34 : 0.42) +
+          Math.sin(elapsed * 0.85 + idx * 0.7) * 0.025 * focus;
+        const z = 0.68 - Math.pow(absD, 1.15) * (isNarrow ? 2.4 : 2.95);
+        const scale = 0.64 + focus * 0.4;
 
         mesh.position.set(x, y, z);
-        mesh.rotation.y = -angle * 0.88 + pointerRef.current.x * 0.04 * focus;
-        mesh.rotation.x = -pointerRef.current.y * 0.03 * focus;
+        mesh.rotation.y = -delta * 0.16 + pointerRef.current.x * 0.03 * focus;
+        mesh.rotation.x = Math.max(-0.18, Math.min(0.18, delta * 0.06)) - pointerRef.current.y * 0.025 * focus;
         mesh.scale.setScalar(scale);
 
         const u = mesh.material.uniforms;
         u.uTime.value = elapsed;
-        u.uWave.value = waveAmt + 0.06;
+        u.uWave.value = waveAmt * 0.7 + 0.04;
         u.uFocus.value = focus;
         u.uInvert.value = invertVal;
-        u.uOpacity.value = opacity;
+        u.uOpacity.value = depthFade;
       });
 
       renderer.render(scene, camera);
@@ -465,8 +470,8 @@ export const ThreeGalleryStage: React.FC<ThreeGalleryStageProps> = ({
               className={`tg-mode-btn ${mode === '3d' ? 'active' : ''}`}
               onClick={() => setMode('3d')}
             >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>3D Scroll</span>
+              <Layers size={13} aria-hidden="true" />
+              <span>Scroll Stage</span>
             </button>
             <button
               type="button"
@@ -500,7 +505,8 @@ export const ThreeGalleryStage: React.FC<ThreeGalleryStageProps> = ({
                   <div className="tg-css3d-stage">
                     {items.map((item, idx) => {
                       const d = idx - cssPos;
-                      if (Math.abs(d) > 2.4) return null;
+                      const absD = Math.abs(d);
+                      if (absD > 2.2) return null;
                       return (
                         <button
                           key={item.id}
@@ -510,11 +516,11 @@ export const ThreeGalleryStage: React.FC<ThreeGalleryStageProps> = ({
                           }`}
                           onClick={() => (idx === activeIdx ? setOpenIdx(idx) : jumpTo(idx))}
                           style={{
-                            transform: `translate3d(${d * 62}%, 0, ${-Math.abs(d) * 180}px) rotateY(${
-                              -d * 24
-                            }deg) scale(${Math.max(0.72, 1 - Math.abs(d) * 0.16)})`,
-                            opacity: Math.max(0, 1 - Math.abs(d) * 0.42),
-                            zIndex: 20 - Math.round(Math.abs(d) * 5),
+                            transform: `translate3d(${d * 30}%, ${-d * 10}%, ${
+                              -absD * 220
+                            }px) scale(${Math.max(0.64, 1 - absD * 0.22)})`,
+                            opacity: Math.max(0, 1 - absD * 0.56),
+                            zIndex: 20 - Math.round(absD * 5),
                             aspectRatio: `${item.aspect}`,
                           }}
                         >
@@ -524,30 +530,6 @@ export const ThreeGalleryStage: React.FC<ThreeGalleryStageProps> = ({
                     })}
                   </div>
                 )}
-
-                <span className="tg-stage-badge mono">
-                  <Sparkles size={11} aria-hidden="true" />
-                  {webglOk ? 'THREE.JS WEBGL 3D STAGE' : 'INTERACTIVE 3D STAGE'}
-                </span>
-
-                <button
-                  type="button"
-                  className="tg-nav-arrow prev"
-                  onClick={() => jumpTo(Math.max(0, activeIdx - 1))}
-                  disabled={activeIdx === 0}
-                  aria-label="Previous artwork"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  type="button"
-                  className="tg-nav-arrow next"
-                  onClick={() => jumpTo(Math.min(items.length - 1, activeIdx + 1))}
-                  disabled={activeIdx === items.length - 1}
-                  aria-label="Next artwork"
-                >
-                  <ChevronRight size={20} />
-                </button>
               </div>
 
               {/* Active Artwork Inspector Bar */}

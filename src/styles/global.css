@@ -1777,7 +1777,7 @@
 
 .wsb-track {
   position: relative;
-  height: 680vh;
+  height: 580vh;
 }
 
 .wsb-sticky {
@@ -2357,7 +2357,7 @@
 /* Mobile Responsive Layout (Zero Overflow on 390×844) */
 @media (max-width: 820px) {
   .wsb-track {
-    height: 610vh;
+    height: 500vh;
   }
 
   .wsb-sticky {
@@ -3468,9 +3468,7 @@
   padding-top: 86px;
   padding-bottom: 16px;
   box-sizing: border-box;
-  background:
-    radial-gradient(ellipse 68% 54% at 50% 45%, rgba(199, 255, 62, 0.06) 0%, transparent 72%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .tg-stage-inner {
@@ -3482,16 +3480,16 @@
   gap: clamp(10px, 1.5vh, 16px);
 }
 
+/* 100% Transparent, Borderless, Seamless Canvas directly in site background */
 .tg-canvas-shell {
   position: relative;
   width: 100%;
-  height: clamp(290px, calc(100svh - 270px), 470px);
-  border-radius: 26px;
-  border: 1px solid rgba(242, 240, 232, 0.11);
-  background:
-    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.035) 0%, rgba(12, 13, 11, 0.92) 78%);
-  overflow: hidden;
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.48);
+  height: clamp(300px, calc(100svh - 260px), 500px);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  box-shadow: none;
 }
 
 .tg-canvas-wrap {
@@ -3605,17 +3603,25 @@
   display: block;
 }
 
-/* Active Artwork Metadata Bar */
+/* Active Artwork Metadata Bar — seamless open editorial strip blending into var(--bg) */
 .tg-hud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 14px 20px;
-  border-radius: 20px;
-  background: #141512;
-  border: 1px solid rgba(242, 240, 232, 0.12);
+  padding: 14px 4px 4px;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(242, 240, 232, 0.1);
+}
+
+/* Properly sized crisp emblem inside AboutStats squircle box */
+.state-badge .state-badge-ico {
+  width: 44%;
+  height: 44%;
+  color: var(--signal);
 }
 
 .tg-hud-left {

@@ -3,10 +3,41 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  Code2,
+  Compass,
+  GitBranch,
+  Layers,
+  MousePointerClick,
+  Palette,
+} from 'lucide-react';
 import { CAPABILITIES, SKILLS_RIBBON } from '../data/portfolio';
 import { CapabilityArt } from './CapabilityArt';
-import { Glyph } from './Glyphs';
 import { GlyphText, RevealHeading } from './GlyphText';
+
+const CapIcon: React.FC<{ id: string; size?: number; className?: string }> = ({
+  id,
+  size = 24,
+  className = 'gl',
+}) => {
+  switch (id) {
+    case 'research':
+      return <Compass size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    case 'wireframes':
+      return <GitBranch size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    case 'ui-design':
+      return <Palette size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    case 'design-systems':
+      return <Layers size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+    case 'prototyping':
+      return (
+        <MousePointerClick size={size} strokeWidth={2} className={className} aria-hidden="true" />
+      );
+    case 'handoff':
+    default:
+      return <Code2 size={size} strokeWidth={2} className={className} aria-hidden="true" />;
+  }
+};
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -92,7 +123,7 @@ export const CapabilitiesRibbon: React.FC = () => {
                   >
                     <span className="cap-tile-idx">{cap.index}</span>
                     <span className="cap-tile-ico">
-                      <Glyph name={cap.glyph} className="gl" />
+                      <CapIcon id={cap.id} size={22} className="gl" />
                     </span>
                     <span className="cap-tile-label">{cap.shortTitle}</span>
                   </button>
@@ -104,7 +135,7 @@ export const CapabilitiesRibbon: React.FC = () => {
               <div key={current.id} className="cap-card" role="tabpanel">
                 <div className="cap-card-top">
                   <div className="cap-card-emo">
-                    <Glyph name={current.glyph} className="gl" />
+                    <CapIcon id={current.id} size={28} className="gl" />
                   </div>
                   <h3 className="cap-card-h">{current.title}</h3>
                   <p className="cap-card-d">{current.description}</p>
@@ -141,7 +172,7 @@ export const CapabilitiesRibbon: React.FC = () => {
               <div key={cap.id} className="cap-card">
                 <div className="cap-card-top">
                   <div className="cap-card-emo">
-                    <Glyph name={cap.glyph} className="gl" />
+                    <CapIcon id={cap.id} size={26} className="gl" />
                   </div>
                   <h3 className="cap-card-h">{cap.title}</h3>
                   <p className="cap-card-d">{cap.description}</p>
@@ -177,14 +208,14 @@ export const CapabilitiesRibbon: React.FC = () => {
               <span key={`a-${skill}`} className="lm-item">
                 <span>{skill}</span>
                 <span className="lm-sep" aria-hidden="true">
-                  ✦
+                  •
                 </span>
               </span>
             ))}
             {SKILLS_RIBBON.map((skill) => (
               <span key={`b-${skill}`} className="lm-item lm-dup" aria-hidden="true">
                 <span>{skill}</span>
-                <span className="lm-sep">✦</span>
+                <span className="lm-sep">•</span>
               </span>
             ))}
           </div>

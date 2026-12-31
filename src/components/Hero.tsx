@@ -277,7 +277,7 @@ export const Hero: React.FC = () => {
         <div className="hero-foot-left">
           <p className="say">
             Transforming complex workflows into clear{' '}
-            <Glyph name="spark" className="emo-g spin-slow" />, accessible interfaces{' '}
+            <Glyph name="pentool" className="emo-g" />, accessible interfaces{' '}
             <Glyph name="clover" className="emo-g spin-med" />, and developer-ready Figma systems{' '}
             <Glyph name="pinwheel" className="emo-g spin-slow" /> grounded in Computer Science.
           </p>

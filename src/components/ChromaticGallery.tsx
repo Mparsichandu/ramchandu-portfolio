@@ -45,15 +45,15 @@ export const ChromaticGallery: React.FC = () => {
         <div>
           <div className="sec-eyebrow" style={{ marginBottom: 10 }}>
             <span className="live-dot" />
-            <span>03.2 · Chromatic Editions · Three.js 3D Gallery</span>
+            <span>03.2 · Chromatic Editions</span>
           </div>
           <h3 className="chro-title">
             Chromatic Editions<span>.</span>
           </h3>
           <p className="chro-sub">
             21 full-color editions spanning 3:4 Posters, 16:9 Laptop Wallpapers, 9:16 Phone
-            Lockscreens, and 1:1 Archival Cotton-Paper Prints. Scroll smoothly to glide through
-            the curved Three.js WebGL stage — filter by size or download any plate directly.
+            Lockscreens, and 1:1 Archival Cotton-Paper Prints. Scroll smoothly — each plate
+            emerges into focus with format filters and direct downloads.
           </p>
         </div>
 

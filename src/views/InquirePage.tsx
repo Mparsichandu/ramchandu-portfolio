@@ -93,7 +93,7 @@ export const InquirePage: React.FC = () => {
                           }}
                         >
                           <span>{r}</span>
-                          <Glyph name="spark" className="gl" />
+                          <Glyph name="pentool" className="gl" />
                         </button>
                       ))}
                     </div>
