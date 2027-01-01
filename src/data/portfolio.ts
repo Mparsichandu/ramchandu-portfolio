@@ -370,6 +370,11 @@ export const PROJECTS: Project[] = [
         bg: '#10110f',
       },
       {
+        src: '/images/projects/juice-system-v2.png',
+        caption: 'JUICY Architecture & System — 7 Taps → 3 Steps Flow, Flavor Palette Tokens & 5 Reusable Components',
+        bg: '#10110f',
+      },
+      {
         src: '/images/projects/juice-studio-photos.jpg',
         caption: 'High-resolution studio bottle mockups — Berry Smoothie, Guava Fresh, Mango Glow & Iced Coffee',
         bg: '#10110f',
@@ -480,10 +485,15 @@ export const PROJECTS: Project[] = [
     yearLabel: 'Figma',
     categories: ['Web', 'Wireframe'],
     tags: ['Wireframing', 'Responsive Web', 'IA', 'Figma'],
-    image: '/images/projects/interior-cover.png',
-    coverFit: 'contain',
-    coverBg: '#e8e8e8',
+    image: '/images/projects/interior-showcase.png',
+    coverFit: 'cover',
+    coverBg: '#10110f',
     gallery: [
+      {
+        src: '/images/projects/interior-showcase.png',
+        caption: '9-Page Responsive Wireframe Blueprint — Complete Sitemap, Section Rhythm & Before/After Strategy',
+        bg: '#10110f',
+      },
       {
         src: '/images/projects/interior-cover.png',
         caption: 'Complete 9-page wireframe architecture — Homepage, About, Services, Projects, Gallery, FAQ, Blog, Post & 404',
@@ -585,7 +595,16 @@ export const PROJECTS: Project[] = [
     yearLabel: 'Figma',
     categories: ['Web', 'Mobile'],
     tags: ['UI Design', 'Navigation', 'Visual Hierarchy', 'Figma'],
-    image: '/images/project-studentnest.png',
+    image: '/images/projects/studentnest-showcase.png',
+    coverFit: 'cover',
+    coverBg: '#10110f',
+    gallery: [
+      {
+        src: '/images/projects/studentnest-showcase.png',
+        caption: 'StudentNest — Desktop + Mobile Responsive Student Browsing Concept & Clear Navigation Landmark Shell',
+        bg: '#10110f',
+      },
+    ],
     figmaUrl:
       'https://www.figma.com/design/bWee368ZfRBlXizShhCabw/BatterySmart-Assignment---Ram-Chandu?node-id=0-1&t=0dJ7MzZ6OKq77O2J-1',
     isLiveFigma: true,

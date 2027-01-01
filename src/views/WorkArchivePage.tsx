@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ContactFooter } from '@/components/ContactFooter';
 import { Glyph } from '@/components/Glyphs';
 import { ProjectMockup } from '@/components/ProjectMockups';
+import { Projects3DDeck } from '@/components/Projects3DDeck';
 import { PROJECTS, ProjectCategory } from '@/data/portfolio';
 import { useRevealObserver } from '@/hooks/useReveal';
 
@@ -49,6 +50,8 @@ export const WorkArchivePage: React.FC = () => {
               and graphic poster art.
             </p>
           </div>
+
+          <Projects3DDeck />
 
           <div className="tabs" id="pg-tabs">
             {FILTERS.map((f) => {

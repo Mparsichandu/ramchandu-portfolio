@@ -7,6 +7,11 @@ import { ContactFooter } from '@/components/ContactFooter';
 import { Glyph } from '@/components/Glyphs';
 import { ProjectMockup } from '@/components/ProjectMockups';
 import { StoreLensPrototype } from '@/components/StoreLensPrototype';
+import {
+  InteriorWireframeExplorer,
+  JuicePrototype,
+  StudentNestPrototype,
+} from '@/components/CaseStudyPrototypes';
 import { PROJECTS } from '@/data/portfolio';
 import { useRevealObserver } from '@/hooks/useReveal';
 
@@ -187,12 +192,18 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
             ))}
           </div>
 
-          {/* Live Clickable 6-Screen Prototype for StoreLens */}
-          {project.slug === 'storelens' && (
+          {/* Live Clickable Interactive Prototypes */}
+          {(project.slug === 'storelens' ||
+            project.slug === 'juice-ordering-app' ||
+            project.slug === 'home-interior-wireframe' ||
+            project.slug === 'studentnest') && (
             <div className="cs-section">
               <span className="cs-sec-label">Interactive Prototype</span>
               <div className="cs-sec-body">
-                <StoreLensPrototype />
+                {project.slug === 'storelens' && <StoreLensPrototype />}
+                {project.slug === 'juice-ordering-app' && <JuicePrototype />}
+                {project.slug === 'home-interior-wireframe' && <InteriorWireframeExplorer />}
+                {project.slug === 'studentnest' && <StudentNestPrototype />}
               </div>
             </div>
           )}
